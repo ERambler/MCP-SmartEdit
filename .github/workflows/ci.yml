@@ -55,7 +55,9 @@ jobs:
       - run: dotnet publish -c Release -r linux-x64 -p:PublishAot=true -p:SelfContained=true -p:PublishSingleFile=false -p:PublishReadyToRun=false -o aot src/SmartEdit.Mcp/SmartEdit.Mcp.csproj
       - name: selftest on real Ubuntu (mutex, paths, encodings — cross-platform truth)
         run: chmod +x aot/SmartEdit.Mcp && ./aot/SmartEdit.Mcp selftest
+      # deb нужен только release-джобе на тегах; на пужах в main GITHUB_REF_NAME='main' ломает Version
       - name: build .deb
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           TAG="${GITHUB_REF_NAME:-main}"
           mkdir -p pkg/DEBIAN pkg/usr/lib/smartedit-mcp pkg/usr/bin
@@ -78,6 +80,7 @@ jobs:
           dpkg-deb --root-owner-group --build pkg smartedit-mcp_${TAG#v}_amd64.deb
           dpkg-deb -I smartedit-mcp_${TAG#v}_amd64.deb | head -6
       - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
         with:
           name: smartedit-deb-amd64
           path: smartedit-mcp_*_amd64.deb
