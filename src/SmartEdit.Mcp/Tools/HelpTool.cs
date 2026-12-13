@@ -46,9 +46,10 @@ recipes : recipe_save(name, steps[{find,replace}], description?) — persist a v
            recipe_apply(name, params, paths[1..16], dry_run?) replays it by TEXT anchors (unique occurrence each) —
            phase A locates every anchor in every file BEFORE applying; divergence → recipe_diverged {file, step}, nothing applied;
            RAM-staging (save per file, or save:true best-effort). recipe_list() shows what exists.
-gate     : save on .cs/.js/.ts/.tsx/.py/.sh is SYNTAX-GATED (v0.10, built-in tree-sitter): blocked with syntax_gate
-           if YOUR edit added NEW syntax errors vs baseline (old ones never block, moved ones aren't new);
-           gateErrors[] names the missing token (;/)/fi) at 1-based row:col; result carries gate: pass|forced|off|degraded
+gate     : save is SYNTAX-GATED — .cs/.js/.ts/.tsx/.py/.sh, .json + XML family (.xml .xaml .csproj
+           .props .targets .config .resx .svg — built-in parsers): blocked with syntax_gate if
+           edit added NEW errors vs baseline (old never block, moved aren't new); gateErrors[]
+           names row:col; gate: pass|forced|off|degraded
 
 ERROR KINDS → ACTION
 stale_rev        → already auto-retried (see recovered/intervening); if you passed retry_on_stale:false → re-issue with current_rev

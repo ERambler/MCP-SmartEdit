@@ -9,7 +9,7 @@ sealed class SaveTool : ToolBase {
     public override string Description =>
         "Write edits to disk: atomic temp+rename, .smartedit-bak backup (backup=true), rejects if the file changed on disk since open; force=true DISCARDS the on-disk version (prefer show + re-apply). " +
         "encoding: 'keep' (default — original encoding/BOM preserved) or 'utf8' (no BOM, converts). Session stays open; rev does NOT change (save does not renumber lines). " +
-        "gate/v1 (.cs/.js/.ts/.tsx/.py/.sh): BLOCKED with kind syntax_gate if the edit introduced NEW syntax errors vs baseline (old errors never block); fix them or force=true. " +
+        "gate/v1: .cs/.js/.ts/.tsx/.py/.sh (tree-sitter) plus .json and the XML family (.xml/.xaml/.csproj/.props/.targets/.config/.resx/.svg — built-in parsers, well-formedness): BLOCKED with kind syntax_gate if the edit introduced NEW syntax errors vs baseline (old errors never block); fix them or force=true. " +
         "Result carries gate status + new errors (kind error|missing, 1-based row/col; missing names the absent token).";
     public override string InputSchemaJson => """
         {"type":"object","properties":{

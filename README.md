@@ -2,7 +2,7 @@
 
 **A safety-first text editor for LLM coding agents.** A zero-dependency [Model Context Protocol](https://modelcontextprotocol.io) stdio server: a **token-budgeted project map** (learn an architecture in one call), edits by **line number** (no byte-exact `old_string` to drift), **syntax-gated saves** (broken code never hits the disk), atomic multi-edit and multi-file transactions, undo, multi-agent collaboration — all with **range reads and diff responses**, so you never pay the whole file in tokens. Works with any MCP client: **ZCode, Claude Desktop, Cursor, Windsurf, Cline**, anything that speaks stdio MCP.
 
-[![Version](https://img.shields.io/badge/version-v0.13.4-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
+[![Version](https://img.shields.io/badge/version-v0.13.5-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
 [![CI](https://img.shields.io/badge/CI-build%2Bsmoke-green)](https://github.com/ERambler/MCP-SmartEdit/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-purple)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -55,7 +55,7 @@ How to verify instead of trusting us: tokens-per-task (SmartEdit vs your built-i
 
 ## The safety layer
 
-1. **Syntax gate on `save`** (tree-sitter built in, no Node/Roslyn/plugins): `.cs .js .ts .tsx .py .sh` — a save that introduces **new** syntax errors vs baseline is refused with `syntax_gate`; pre-existing errors never block; a moved error isn't "new" (fingerprints, not coordinates); `missing ';' at 2:14` tells you exactly what to fix; `force=true` is the conscious override and still reports what slipped through.
+1. **Syntax gate on `save`** (built in, no Node/Roslyn/plugins): `.cs .js .ts .tsx .py .sh` via tree-sitter, plus `.json` and the XML family (`.xml .xaml .csproj .props .targets .config .resx .svg`) via the built-in .NET parsers (well-formedness; DTD/XXE disabled; JSON comments and trailing commas tolerated) — a save that introduces **new** syntax errors vs baseline is refused with `syntax_gate`; pre-existing errors never block; a moved error isn't "new" (fingerprints, not coordinates); `missing ';' at 2:14` tells you exactly what to fix; `force=true` is the conscious override and still reports what slipped through.
 2. **Anchors against your own wrong math**: `expect_old` (exact current text of the range) catches miscounted lines *before* the edit applies; `ambiguous_match`/`not_found` make text anchors unambiguous.
 3. **Atomicity**: `edit_batch` — 200 edits, all validated before any apply, bottom-up (no shift math); `edit_transaction` — the same across files; `recipe_apply` — replay a saved refactor across N files with locate-all-then-apply semantics (divergence = precise report, nothing touched).
 4. **Recovery**: stale-rev auto-recovery re-applies your edit *only when provably safe* (anchor intact or range untouched, shifts tracked); otherwise a structured `stale_conflict` with the current text and a retry hint. `undo` — compensating mutations, peer-safe.
@@ -157,6 +157,8 @@ Downloads the latest release to `%LOCALAPPDATA%\SmartEdit\bin`, runs the selftes
 
 Brief — the full history lives in [CHANGELOG.md](CHANGELOG.md).
 
+- **v0.13.5** — the syntax gate extends to **JSON and the XML family** (`.json`, `.xml`, `.xaml`, `.csproj`, …) via built-in .NET parsers — no new grammars or natives; +8 selftest locks (331 total)
+- **v0.13.4** — implied target for weak models (#36): no `session_id`/`path` + exactly one open document = that document (single-document fallback; 2+ → honest `ambiguous_target`)
 - **v0.13.3** — `tree(deep)` polish: own junk (`.smartedit-bak` etc.) never in the map, trivial DTO props folded out of the skeleton budget, deep response carries no dead fields
 - **v0.13.2** — **`tree(deep)`**: the project map is the first call (tree-sitter skeleton, inheritance edges `Base(file:line)`, `path:line` anchors, token budget); session lifecycle automated (idle/cap auto-evict, dirty never); `close` hidden — manifest **19 tools**
 - **v0.13.1** — structural refactor: segments (Core/Rpc/Tools/Infra/Testing), one tool = one class = one file, `ToolBase`
@@ -170,7 +172,7 @@ Brief — the full history lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-Manifest is 19 tools: 8 hidden ones (7 zero-use #32 + `close` #34) still answer by name with a deprecation wrapper; phase 2 deletes them by telemetry. Map phase 2: cross-language anchors (API routes ↔ handlers ↔ `fetch` sites, tables ↔ models) — string anchors, no LSP. Next: a public tokens-per-task benchmark vs built-in editors. Known limits: Python indentation slips past the gate; HTML is not gated (lenient by nature); Windows-first distribution.
+Manifest is 19 tools: 8 hidden ones (7 zero-use #32 + `close` #34) still answer by name with a deprecation wrapper; phase 2 deletes them by telemetry. Map phase 2: cross-language anchors (API routes ↔ handlers ↔ `fetch` sites, tables ↔ models) — string anchors, no LSP. Next: a public tokens-per-task benchmark vs built-in editors. Known limits: Python indentation slips past the gate; HTML is not gated (lenient by nature); the XML-side gate is well-formedness only, not XAML semantics; Windows-first distribution.
 
 ## License
 

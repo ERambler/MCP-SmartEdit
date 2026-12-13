@@ -56,6 +56,7 @@ public static class SelfTest {
         V092CrossProcess.Run(dir);
         V093Nag.Run(dir);
         V100Gate.Run(dir);
+        V135ManagedGate.Run(dir);
         V110Attention.Run(dir);
         V111Recipes.Run(dir);
         V112Incident.Run(dir);
@@ -1742,6 +1743,79 @@ static class V100Gate {
         var pyLimit = s7.Save(false, "keep", false);
         SelfTest.Check(pyLimit.GateStatus == "pass",
             $"gate: python-отступы не ловим — документированное ограничение ({pyLimit.GateStatus})");
+        s7.Dispose();
+    }
+}
+
+/// <summary>v0.13.5 (#37): managed-движок гейта — JSON + XML-семейство (.xml/.xaml/.csproj/.props/
+/// .targets/.config/.resx/.svg) на встроенных парсерах .NET; дельта/бейзлайн — общий с tree-sitter.</summary>
+static class V135ManagedGate {
+    public static void Run(string dir) {
+        // json: чистая правка проходит
+        string j = Path.Combine(dir, "gate-clean.json");
+        File.WriteAllText(j, "{\n  \"name\": \"a\",\n  \"n\": 1\n}\n", new UTF8Encoding(false));
+        var s = EditSession.Open(j, null);
+        s.ReplaceLines(2, 2, "  \"name\": \"b\",", s.Rev, false); // запятая сохранена — правим ЗНАЧЕНИЕ
+        var ok = s.Save(false, "keep", false);
+        SelfTest.Check(ok.GateStatus == "pass", $"gate(json): чистая правка проходит ({ok.GateStatus})");
+        s.Dispose();
+
+        // json: новая ошибка блокирует; строка указана; force публикует со списком
+        string jb = Path.Combine(dir, "gate-broken.json");
+        File.WriteAllText(jb, "{\n  \"a\": 1\n}\n", new UTF8Encoding(false));
+        var s2 = EditSession.Open(jb, null);
+        s2.ReplaceLines(2, 2, "  \"a\" 1", s2.Rev, false); // потеряли ':'
+        SelfTest.CheckThrows<ToolException>(() => s2.Save(false, "keep", false),
+            "gate(json): сломанный JSON блокирует save", "syntax_gate");
+        var forced = s2.Save(false, "keep", true);
+        SelfTest.Check(forced.GateStatus == "forced" && forced.GateNew is { Count: > 0 },
+            $"gate(json): force публикует со списком ({forced.GateStatus}, n={forced.GateNew?.Count})");
+        s2.Dispose();
+
+        // json: старая ошибка в baseline не блокирует (открыли битый файл, правим другое место)
+        string abs = Path.Combine(dir, "gate-absorb.json");
+        File.WriteAllText(abs, "{\n  \"bad\": oops,\n  \"keep\": 1\n}\n", new UTF8Encoding(false));
+        var s3 = EditSession.Open(abs, null);
+        s3.ReplaceLines(3, 3, "  \"keep\": 2", s3.Rev, false);
+        var absorbed = s3.Save(false, "keep", false);
+        SelfTest.Check(absorbed.GateStatus == "pass" && absorbed.GateNew.Count == 0,
+            $"gate(json): старая ошибка в baseline не блокирует ({absorbed.GateStatus})");
+        s3.Dispose();
+
+        // xml: незакрытый тег блокирует
+        string x = Path.Combine(dir, "gate-broken.xml");
+        File.WriteAllText(x, "<root>\n  <child>text</child>\n</root>\n", new UTF8Encoding(false));
+        var s4 = EditSession.Open(x, null);
+        s4.ReplaceLines(2, 2, "  <child>text", s4.Rev, false); // съели </child>
+        SelfTest.CheckThrows<ToolException>(() => s4.Save(false, "keep", false),
+            "gate(xml): незакрытый тег блокирует save", "syntax_gate");
+        s4.Dispose();
+
+        // xaml: тот же xml-движок по расширению .xaml
+        string xa = Path.Combine(dir, "gate-broken.xaml");
+        File.WriteAllText(xa, "<Window>\n  <Grid />\n</Window>\n", new UTF8Encoding(false));
+        var s5 = EditSession.Open(xa, null);
+        s5.ReplaceLines(2, 2, "  <Grid>", s5.Rev, false);
+        SelfTest.CheckThrows<ToolException>(() => s5.Save(false, "keep", false),
+            "gate(xaml): незакрытый элемент блокирует save", "syntax_gate");
+        s5.Dispose();
+
+        // xml-семейство: .csproj гейтится тем же движком
+        string cp = Path.Combine(dir, "gate-broken.csproj");
+        File.WriteAllText(cp, "<Project>\n  <PropertyGroup>\n    <T>1</T>\n  </PropertyGroup>\n</Project>\n", new UTF8Encoding(false));
+        var s6 = EditSession.Open(cp, null);
+        s6.ReplaceLines(4, 4, "  </Prop>", s6.Rev, false);
+        SelfTest.CheckThrows<ToolException>(() => s6.Save(false, "keep", false),
+            "gate(xml-семейство): .csproj гейтится", "syntax_gate");
+        s6.Dispose();
+
+        // .md по-прежнему вне гейта
+        string md = Path.Combine(dir, "gate-off.md");
+        File.WriteAllText(md, "# not gated <unclosed>\n", new UTF8Encoding(false));
+        var s7 = EditSession.Open(md, null);
+        s7.ReplaceLines(1, 1, "# still not gated <unclosed>", s7.Rev, false);
+        var off = s7.Save(false, "keep", false);
+        SelfTest.Check(off.GateStatus == "off", $"gate: .md — гейт не применяется ({off.GateStatus})");
         s7.Dispose();
     }
 }

@@ -22,6 +22,15 @@ public static partial class SyntaxGate {
         [".sh"] = "Bash", [".bash"] = "Bash",
     };
 
+    // (v0.13.5) JSON + XML-семейство: встроенные парсеры .NET (well-formedness), без грамматик и нативов —
+    // тот же механизм дельты по отпечаткам. HTML сознательно вне гейта (прощающий по природе).
+    static readonly Dictionary<string, string> ManagedByExt = new(StringComparer.OrdinalIgnoreCase) {
+        [".json"] = "json",
+        [".xml"] = "xml", [".xaml"] = "xml",
+        [".csproj"] = "xml", [".props"] = "xml", [".targets"] = "xml",
+        [".config"] = "xml", [".resx"] = "xml", [".svg"] = "xml",
+    };
+
     /// <summary>Выше — гейт не гоняется (skipped_too_large): гигантские сгенерированные файлы нестоят парсинга на каждом save.</summary>
     public const int MaxGateChars = 4 << 20;
     static readonly TimeSpan Budget = TimeSpan.FromMilliseconds(1500);
@@ -45,11 +54,16 @@ public static partial class SyntaxGate {
         public static Result Off(string status = "off") => new(status, []);
     }
 
-    public static bool Applies(string path) => LangByExt.ContainsKey(Path.GetExtension(path));
+    public static bool Applies(string path) {
+        string ext = Path.GetExtension(path);
+        return LangByExt.ContainsKey(ext) || ManagedByExt.ContainsKey(ext);
+    }
 
     /// <summary>Разобрать текст. Никогда не бросает и не зависает дольше Budget (провал → degraded).</summary>
     public static Result Analyze(string path, string text) {
-        if (!LangByExt.TryGetValue(Path.GetExtension(path), out var langName)) return Result.Off();
+        string ext = Path.GetExtension(path);
+        if (ManagedByExt.TryGetValue(ext, out var managedLang)) return AnalyzeManaged(managedLang, text);
+        if (!LangByExt.TryGetValue(ext, out var langName)) return Result.Off();
         if (text.Length > MaxGateChars) return Result.Off("skipped_too_large");
 
         Engine eng;
@@ -102,6 +116,65 @@ public static partial class SyntaxGate {
                 fresh.Add(d);
         }
         return fresh;
+    }
+
+    // ── (v0.13.5) managed-движок: JSON + XML-семейство на встроенных парсерах .NET ──────────────
+    // Уровень — well-formedness текста; XAML-семантика (xmlns, типы) вне охвата — это не синтаксис.
+    // Внешние сущности (XXE) отключены: DtdProcessing.Ignore + XmlResolver = null. Таймаут не нужен:
+    // парсеры стриминговые и чисто-CPU, сверху гигантов уже отсёк MaxGateChars.
+
+    static Result AnalyzeManaged(string lang, string text) {
+        if (text.Length > MaxGateChars) return Result.Off("skipped_too_large");
+        try {
+            return new Result("pass", lang == "json" ? ParseJson(text) : ParseXml(text));
+        }
+        catch (Exception ex) {
+            Log.Warn($"syntax gate: managed {lang} упал: {ex.Message}");
+            return Result.Off("degraded");
+        }
+    }
+
+    static List<Diag> ParseJson(string text) {
+        var list = new List<Diag>();
+        try {
+            using var doc = System.Text.Json.JsonDocument.Parse(text, new System.Text.Json.JsonDocumentOptions {
+                CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,   // гейт про сломанное, не про стиль
+            });
+        }
+        catch (System.Text.Json.JsonException e) {
+            // JsonException.Message тащит "| LineNumber: N | BytePositionInLine: M" и Path — в отпечаток
+            // идёт ТОЛЬКО базовая часть: съехавшая вниз ошибка не должна стать «новой»
+            string msg = e.Message;
+            // формат хвоста: "...base... Path: $.x LineNumber: N | BytePositionInLine: M" (Path может отсутствовать)
+            int cut = msg.IndexOf(" Path:", StringComparison.Ordinal);
+            int cut2 = msg.IndexOf(" LineNumber:", StringComparison.Ordinal);
+            if (cut2 >= 0 && (cut < 0 || cut2 < cut)) cut = cut2;
+            string baseMsg = cut >= 0 ? msg[..cut] : msg;
+            list.Add(new Diag("error", "",
+                (int)e.LineNumber.GetValueOrDefault() + 1,   // JsonException 0-based → SmartEdit 1-based
+                (int)e.BytePositionInLine.GetValueOrDefault() + 1,
+                Trunc(Norm(baseMsg)), "E:" + Trunc(Norm(baseMsg), 160)));
+        }
+        return list;
+    }
+
+    static List<Diag> ParseXml(string text) {
+        var list = new List<Diag>();
+        try {
+            var settings = new System.Xml.XmlReaderSettings {
+                DtdProcessing = System.Xml.DtdProcessing.Ignore,
+                XmlResolver = null,
+            };
+            using var reader = System.Xml.XmlReader.Create(new System.IO.StringReader(text), settings);
+            while (reader.Read()) { }
+        }
+        catch (System.Xml.XmlException e) {
+            // XmlException.LineNumber/LinePosition уже 1-based
+            list.Add(new Diag("error", "", e.LineNumber, e.LinePosition,
+                Trunc(Norm(e.Message)), "E:" + Trunc(Norm(e.Message), 160)));
+        }
+        return list;
     }
 
     static List<Diag> ParseAll(Parser parser, string text) {

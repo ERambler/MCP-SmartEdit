@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.13.5 (2026-12-13)
+
+- **The syntax gate now covers JSON and the XML family** (`#37`): `.json`, plus `.xml`, `.xaml`, `.csproj`, `.props`, `.targets`, `.config`, `.resx`, `.svg` — via the **built-in .NET parsers** (`JsonDocument` / `XmlReader`), zero new grammars or natives, AOT-safe. Same contract as the tree-sitter side: fingerprint-baseline delta (old errors never block, moved errors aren't "new"), `gateErrors[]` with 1-based row:col, `force=true` override, `degraded` on engine failure, `skipped_too_large` above 4 MB. XXE hardening off by design (`DtdProcessing.Ignore`, `XmlResolver = null`); JSON comments and trailing commas are tolerated (the gate targets broken files, not style); the XML side is well-formedness only — XAML semantics (xmlns/types) stay out of scope. Advisory seed parse in `create()` covers the new extensions automatically. +8 selftest locks → **331 checks** + smoke 67, ALL PASS; verified live over stdio (broken JSON → `syntax_gate` block → fix → `gate: pass`).
+
 ## v0.13.4 (2026-11-18)
 
 - **Implied target for weak models (#36)**: with no `session_id` and no `path` and exactly ONE document open, every tool resolves to that document (freshest attachment re-touched, the fallback is journaled); zero open documents → an actionable `unknown_session` ("pass path/session_id, or open(path) first"); 2+ open → an honest `ambiguous_target` with the count. Strong models are unaffected; an implied write can never mis-target (the 2+ case refuses instead of guessing). Found in the field: a 9B local model repeated an identical malformed `insert_after` 7 times without learning from structured errors. +4 selftest locks → **323 checks** + smoke 67, ALL PASS.
