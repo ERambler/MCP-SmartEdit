@@ -2,7 +2,7 @@
 
 **A safety-first text editor for LLM coding agents.** A zero-dependency [Model Context Protocol](https://modelcontextprotocol.io) stdio server: a **token-budgeted project map** (learn an architecture in one call), edits by **line number** (no byte-exact `old_string` to drift), **syntax-gated saves** (broken code never hits the disk), atomic multi-edit and multi-file transactions, undo, multi-agent collaboration — all with **range reads and diff responses**, so you never pay the whole file in tokens. Works with any MCP client: **ZCode, Claude Desktop, Cursor, Windsurf, Cline**, anything that speaks stdio MCP.
 
-[![Version](https://img.shields.io/badge/version-v0.13.5-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
+[![Version](https://img.shields.io/badge/version-v0.13.6-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
 [![CI](https://img.shields.io/badge/CI-build%2Bsmoke-green)](https://github.com/ERambler/MCP-SmartEdit/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-purple)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -157,6 +157,7 @@ Downloads the latest release to `%LOCALAPPDATA%\SmartEdit\bin`, runs the selftes
 
 Brief — the full history lives in [CHANGELOG.md](CHANGELOG.md).
 
+- **v0.13.6** — session budget 32 → **128**; `close` and `sessions` return to the manifest — agents can SEE and manage their sessions (#38)
 - **v0.13.5** — the syntax gate extends to **JSON and the XML family** (`.json`, `.xml`, `.xaml`, `.csproj`, …) via built-in .NET parsers — no new grammars or natives; +8 selftest locks (331 total)
 - **v0.13.4** — implied target for weak models (#36): no `session_id`/`path` + exactly one open document = that document (single-document fallback; 2+ → honest `ambiguous_target`)
 - **v0.13.3** — `tree(deep)` polish: own junk (`.smartedit-bak` etc.) never in the map, trivial DTO props folded out of the skeleton budget, deep response carries no dead fields
@@ -172,7 +173,7 @@ Brief — the full history lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-Manifest is 19 tools: 8 hidden ones (7 zero-use #32 + `close` #34) still answer by name with a deprecation wrapper; phase 2 deletes them by telemetry. Map phase 2: cross-language anchors (API routes ↔ handlers ↔ `fetch` sites, tables ↔ models) — string anchors, no LSP. Next: a public tokens-per-task benchmark vs built-in editors. Known limits: Python indentation slips past the gate; HTML is not gated (lenient by nature); the XML-side gate is well-formedness only, not XAML semantics; Windows-first distribution.
+Manifest is 21 tools: 6 hidden ones (symbols/calc/convert/sync/help/edit_transaction — zero live use) still answer by name with a deprecation wrapper; `close` and `sessions` returned to the manifest for session management (#38) after field data showed agents hitting the session budget. Map phase 2: cross-language anchors (API routes ↔ handlers ↔ `fetch` sites, tables ↔ models) — string anchors, no LSP. Next: a public tokens-per-task benchmark vs built-in editors. Known limits: Python indentation slips past the gate; HTML is not gated (lenient by nature); the XML-side gate is well-formedness only, not XAML semantics; Windows-first distribution.
 
 ## License
 

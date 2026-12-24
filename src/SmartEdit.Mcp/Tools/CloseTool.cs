@@ -4,12 +4,14 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-/// <summary>#24 (v0.13.2): close скрыт (манифест 20→19) — ритуал умер: чистые сессии авто-освобождаются (v0.8.2 не держат лок) и авто-вытесняются (#24). По имени живёт: неавтоматизируемый жест «выбросить мои несохранённые правки» + ручной вентиль.</summary>
-sealed class CloseTool : HiddenTool {
+/// <summary>#38 (v0.13.6): close ВНОВЬ ВИДИМ — полевые данные показали: агент, упёршийся в бюджет сессий, не видит инструментов управления (скрытые тула агент не знает). Ритуалом так и не является: чистые сессии авто-освобождаются (v0.8.2) и авто-вытесняются (#24); close = управление бюджетом/подключениями + осознанный сброс своих правок.</summary>
+sealed class CloseTool : ToolBase {
     public override string Name => "close";
     public override string Description =>
-        "Usually UNNECESSARY: clean sessions auto-release the file between calls (v0.8.2) and auto-evict when idle (v0.13.2 #24) — " +
-        "nothing to close. Use ONLY to force-drop YOUR unsaved edits (discard=true; a .smartedit-shadow backup stays on disk as insurance) or as a manual pressure valve.";
+        "Close/detach a session (path or session_id). NOT a ritual: clean sessions auto-release the file and self-evict " +
+        "(idle 30m / document cap). Use it for SESSION MANAGEMENT: free the session budget when the harness reports the " +
+        "limit, drop your own connection to a busy file, or force-drop YOUR unsaved edits (discard=true — a .smartedit-shadow " +
+        "backup stays on disk as insurance; without it a dirty session refuses to close).";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
           "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},

@@ -57,6 +57,7 @@ public static class SelfTest {
         V093Nag.Run(dir);
         V100Gate.Run(dir);
         V135ManagedGate.Run(dir);
+        V136SessionBudget.Run(dir);
         V110Attention.Run(dir);
         V111Recipes.Run(dir);
         V112Incident.Run(dir);
@@ -303,7 +304,7 @@ public static class SelfTest {
             && instr.Contains("unsaved:true"), "proto: initialize instructions = lifecycle");
 
         (res, err) = await h.HandleAsync(new RpcRequest { Method = "tools/list", Id = J("2") });
-        SelfTest.Check(err is null && res!.Value.GetProperty("tools").GetArrayLength() == 19, "proto: 19 инструментов (8 скрыты: #22 ×7 + close #24)");
+        SelfTest.Check(err is null && res!.Value.GetProperty("tools").GetArrayLength() == 21, "proto: 21 инструмент (6 скрыты: symbols/calc/convert/sync/help/edit_transaction; close и sessions вернулись — #38)");
 
         string p = Path.Combine(dir, "proto.txt");
         File.WriteAllText(p, "1\n2\n3\n");
@@ -2241,5 +2242,22 @@ static class V132Evict {
         foreach (var line in File.ReadLines(logPath))
             if (needles.All(n => line.Contains(n))) return true;
         return false;
+    }
+}
+
+/// <summary>v0.13.6 (#38): бюджет сессий поднят 32 → 128; close/sessions вернулись в манифест.
+/// Замок: 40 явных подключений к одному документу живут (старый лимит 32 отказал бы на 33-м).</summary>
+static class V136SessionBudget {
+    public static void Run(string dir) {
+        string p = Path.Combine(dir, "budget.txt");
+        File.WriteAllText(p, "one\n", new UTF8Encoding(false));
+        var ids = new List<string>();
+        for (int i = 0; i < 40; i++)
+            ids.Add(Sessions.Attach(p, null, "budget").Att.Id);
+        SelfTest.Check(Sessions.Map.Count >= 40,
+            $"sessions: 40 подключений к одному документу живут ({Sessions.Map.Count}; старый лимит 32 отказал бы)");
+        foreach (var id in ids) Sessions.Detach(id, false);
+        SelfTest.Check(!Sessions.Map.Values.Any(a => a.Doc.Path == System.IO.Path.GetFullPath(p)),
+            "sessions: все подключения отсоединены, документ погашен");
     }
 }

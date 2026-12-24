@@ -27,9 +27,10 @@ and auto-recovery if a peer raced you.
    `edit_transaction`.
 4. **`save(path)` is ALWAYS the closer.** Edits live in server RAM; the syntax gate runs here.
    Any response nagging `unsaved: true` = save before switching to bash/git/tests.
-5. **No rituals**: no `open` before editing (path-first everywhere), no `close` after (clean sessions
-   self-evict after 30 min idle / 16-doc LRU; dirty ones are NEVER evicted).
-   `open` only for extras (outline/encoding/note); `close` only to force-drop unsaved edits.
+5. **No rituals**: no `open` before editing (path-first everywhere). Clean sessions self-evict (30 min
+   idle / document LRU cap; dirty ones are NEVER evicted). `open` is for extras (outline/encoding/note).
+   `close`/`sessions` are for SESSION MANAGEMENT: `sessions()` shows who holds what; `close(path)` frees
+   the session budget or drops a connection; `close(discard=true)` force-drops YOUR unsaved edits.
 
 ## When SmartEdit (default for code)
 
@@ -104,9 +105,9 @@ and auto-recovery if a peer raced you.
   to false (RAM-staging): inspect diffs, then `save` each path (or pass `save:true` for best-effort per-file)
 - `expected_rev` is OPTIONAL everywhere: omit = the last rev you observed (the server tracks it); pass it
   explicitly only to assert no peer raced you. Path-mode needs zero rev bookkeeping
-- **Lifecycle is automatic** (v0.13.2): clean sessions never hold files and self-evict (30 min idle /
-  16-doc LRU, dirty never evicted); `close` (hidden, by name) is the manual valve to force-drop unsaved
-  edits — a shadow backup keeps them recoverable
+- **Lifecycle is automatic**: clean sessions never hold files and self-evict (30 min idle / document
+  LRU cap, dirty never evicted); `close`/`sessions` are visible management tools — `close(discard=true)`
+  force-drops unsaved edits, a shadow backup keeps them recoverable
 
 ## If something looks wrong (abnormal — not a ritual)
 

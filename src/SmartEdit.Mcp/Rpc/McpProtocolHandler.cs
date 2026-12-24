@@ -7,7 +7,7 @@ namespace SmartEdit.Mcp.Rpc;
 
 /// <summary>Диспетчер MCP-методов: initialize, ping, tools/list, tools/call.</summary>
 public sealed class McpProtocolHandler(ToolRegistry tools) {
-    public const string ServerVersion = "0.13.5";
+    public const string ServerVersion = "0.13.6";
     public const string ProtocolVersion = "2025-06-18";
 
     /// <summary>
@@ -57,7 +57,8 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
                 "replace_all (rename) → edit_transaction (multi-file, all-or-nothing). " +
                 "(5) save(path) ALWAYS closes a series — syntax gate (.cs/.js/.ts/.tsx/.py/.sh via tree-sitter; .json and .xml/.xaml/.csproj/.props/.targets/.config/.resx/.svg via built-in parsers) refuses NEW errors; " +
                 "a response with unsaved:true means save before bash/git. " +
-                "No rituals: no open (every tool takes path), no close (clean sessions self-evict). " +
+                "No rituals: no open (every tool takes path). close(path) and sessions() exist for SESSION MANAGEMENT " +
+                "(free the session budget, drop connections, discard edits) — clean sessions also self-evict on their own. " +
                 "Errors are JSON {kind,...}: stale_rev/anchor_mismatch/syntax_gate/disk_conflict/... — branch on kind. " +
                 "help() (by name) maps every tool and error → exact next action.",
         };

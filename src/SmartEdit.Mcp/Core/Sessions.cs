@@ -27,7 +27,7 @@ static class Sessions {
     internal static readonly ConcurrentDictionary<string, Attachment> Map = new();
     /// <summary>#24: документы без вытеснения копились до смерти сервера; internal — замки selftest.</summary>
     internal static readonly ConcurrentDictionary<string, EditSession> ByPath = new(); // canonical → документ
-    const int MaxSessions = 32;
+    const int MaxSessions = 128;  // #38: 32 proved tight in the field (busy agents + re-opens after context compaction)
     /// <summary>#24 (v0.13.2): cap на документы (LRU среди чистых; грязные не выталкиваются никогда — cap мягкий).</summary>
     const int MaxDocuments = 16;
     /// <summary>#24 (v0.13.2): чистый документ без обращений дольше этого — кандидат на вытеснение.</summary>

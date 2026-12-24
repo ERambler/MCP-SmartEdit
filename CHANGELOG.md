@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.13.6 (2026-12-24)
+
+- **Session budget 32 → 128 (#38)**: busy agents (many touched files + re-`open`s after context compaction) hit the old 32-attachment ceiling mid-task. Attachments are small objects — 128 is headroom, not a memory risk (documents stay bounded by the 16-doc LRU cap; DIRTY documents are never evicted).
+- **`close` and `sessions` are back in the manifest** (19 → 21): the field showed that an agent which hits the budget has NO way to discover hidden tools. `close(path|session_id, discard?)` = free the budget / drop a connection / force-drop YOUR unsaved edits (shadow insurance); `sessions()` = who holds what. Still NOT a ritual: clean sessions auto-release (v0.8.2) and self-evict (#24) — these tools are for management, not ceremony. The `sessions` description also stopped claiming the pre-v0.8.2 FileShare.Read behavior. +1 selftest lock (40 attachments on one document — the old 32 would have refused) → **332 checks** + smoke 67.
+
 ## v0.13.5 (2026-12-13)
 
 - **The syntax gate now covers JSON and the XML family** (`#37`): `.json`, plus `.xml`, `.xaml`, `.csproj`, `.props`, `.targets`, `.config`, `.resx`, `.svg` — via the **built-in .NET parsers** (`JsonDocument` / `XmlReader`), zero new grammars or natives, AOT-safe. Same contract as the tree-sitter side: fingerprint-baseline delta (old errors never block, moved errors aren't "new"), `gateErrors[]` with 1-based row:col, `force=true` override, `degraded` on engine failure, `skipped_too_large` above 4 MB. XXE hardening off by design (`DtdProcessing.Ignore`, `XmlResolver = null`); JSON comments and trailing commas are tolerated (the gate targets broken files, not style); the XML side is well-formedness only — XAML semantics (xmlns/types) stay out of scope. Advisory seed parse in `create()` covers the new extensions automatically. +8 selftest locks → **331 checks** + smoke 67, ALL PASS; verified live over stdio (broken JSON → `syntax_gate` block → fix → `gate: pass`).

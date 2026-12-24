@@ -4,11 +4,13 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class SessionsTool : HiddenTool {
+/// <summary>#38 (v0.13.6): sessions ВНОВЬ ВИДИМ — управление сессиями (кто что держит, чьи правки висят) по полевым данным нужна агенту так же, как close.</summary>
+sealed class SessionsTool : ToolBase {
     public override string Name => "sessions";
     public override string Description =>
-        "List open documents and every attachment (diagnostics): path, shared rev, dirty, per-editor id/note/pending edits/stale marker. " +
-        "Use when a file feels locked (open sessions hold it FileShare.Read — external writes fail) or before barging into a busy file.";
+        "List open documents and every attachment (session management/diagnostics): path, shared rev, dirty, per-editor id/note/pending edits/stale marker. " +
+        "Use to see who holds what — pair with close(path) to free the session budget or drop a connection. Clean documents never lock " +
+        "files between calls (v0.8.2); a DIRTY document holds its file until save/close.";
     public override string InputSchemaJson => """{"type":"object","properties":{},"required":[]}""";
 
     public override Task<string> ExecuteAsync(JsonElement args, CancellationToken ct)

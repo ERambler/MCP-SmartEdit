@@ -40,7 +40,7 @@ edit     : replace_lines(start,end,new_text,expected_rev,expect_old?) | insert_a
           validated on all files BEFORE anything applies; one bad step aborts everything (kind=transaction_aborted)
           replace_content(find, replace) — EXACT text, no line numbers; must be unique (0 → not_found, >1 → ambiguous_match)
           undo(n, expected_rev) — undo×2 = redo, peer-safe compensating mutations
-lifecycle: save(keeps encoding; force=true publishes peers' edits too) | sessions | sync | close(discard? — hidden, auto-evict)
+lifecycle: save(encoding kept; force=true publishes peers too) | sessions() who holds what | sync | close(path, discard?) budget
 ops      : check(bracket audit) | log(tail/grep/errors_only — shared journal) | calc(exact math) | convert(encoding)
 recipes : recipe_save(name, steps[{find,replace}], description?) — persist a validated refactor with {{param}} placeholders;
            recipe_apply(name, params, paths[1..16], dry_run?) replays it by TEXT anchors (unique occurrence each) —
