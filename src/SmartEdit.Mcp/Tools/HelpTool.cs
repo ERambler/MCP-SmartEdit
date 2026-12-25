@@ -22,10 +22,11 @@ SMARTEDIT — GOLDEN RULES
 - expected_rev is OPTIONAL (omit = the last rev you observed — the server tracks it); pin it to assert no peer raced you
 - expect_old = exact current text of the range — your guard against your own wrong-line math
 - stale rev auto-recovers by default (response: recovered:true + intervening) — usually you do nothing
-- v0.9.3: every edit/show response on a DIRTY document carries unsaved:true — SAVE before running external tools (git/tests/bash see the OLD disk code)
+- every response on a DIRTY document carries unsaved:true — SAVE before external tools (git/tests/bash see the OLD disk)
 - v0.11 #5: open(path, attention:true) tracks which lines you've SEEN (show/find/goto); editing an unseen range returns
   a non-blocking blind warning ("lines 4..4 not seen — nearest seen: 1..2 via show; show them first") — opt-in, per document
 - errors are JSON {kind,...} — branch on kind, never parse prose; machine retry: {strategy: reissue_with_rev|reanchor|reread_range, start?, end?}
+- saving tokens: <300-line files: host's Read/Edit; 2+ edits = one edit_batch; one tree(path) per project
 
 TOOL MAP
 navigate : tree(path) FIRST — skeleton (deep default): types + inheritance Base(file:line) + path:line anchors = show/replace_lines coords; token-budgeted; flat list on pattern/recent_hours
@@ -40,8 +41,8 @@ edit     : replace_lines(start,end,new_text,expected_rev,expect_old?) | insert_a
           validated on all files BEFORE anything applies; one bad step aborts everything (kind=transaction_aborted)
           replace_content(find, replace) — EXACT text, no line numbers; must be unique (0 → not_found, >1 → ambiguous_match)
           undo(n, expected_rev) — undo×2 = redo, peer-safe compensating mutations
-lifecycle: save(encoding kept; force=true publishes peers too) | sessions() who holds what | sync | close(path, discard?) budget
-ops      : check(bracket audit) | log(tail/grep/errors_only — shared journal) | calc(exact math) | convert(encoding)
+lifecycle: save(encoding kept; force publishes peers too) | sessions() who holds what | sync | close(path, discard?)
+ops      : check(bracket audit) | log(tail/grep/errors_only) | calc | convert
 recipes : recipe_save(name, steps[{find,replace}], description?) — persist a validated refactor with {{param}} placeholders;
            recipe_apply(name, params, paths[1..16], dry_run?) replays it by TEXT anchors (unique occurrence each) —
            phase A locates every anchor in every file BEFORE applying; divergence → recipe_diverged {file, step}, nothing applied;
@@ -58,7 +59,7 @@ anchor_mismatch  → your line math is off — the error names the line, found v
 invalid_range / batch_overlap → fix coordinates; ranges in one batch must be disjoint
 unknown_session  → session gone (GC after 30 min idle?): open again
 peers_dirty      → someone mid-flight: wait, or save(force=true) publishes THEIR edits too
-cross_process_lock→ ANOTHER SmartEdit process owns this file (two servers overwrite each other's saves): close it (pids in log) and retry
+cross_process_lock→ another SmartEdit process owns this file: close it (pids in log) and retry
 disk_conflict    → file changed on disk since open: SHOW the range and RE-APPLY on top; force=true DISCARDS the on-disk version
 not_found / ambiguous_match (replace_content) → copy the snippet exactly from a fresh show/find / extend it to be unique
 too_large        → over a cap: split the work

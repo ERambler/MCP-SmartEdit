@@ -55,8 +55,8 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
                 "replace_all (rename) → edit_transaction (multi-file, all-or-nothing). " +
                 "(5) save(path) closes a series: the syntax gate refuses NEW errors; unsaved:true = save before bash/git. " +
                 "Every tool takes path: no open ritual. close(path) and sessions() manage sessions; clean ones also self-evict. " +
-                "TOKEN RULES: files under ~300 lines are cheaper with the built-in Read/Edit; 2+ edits in one file = one edit_batch " +
-                "(each extra single edit costs ~4k tokens); learn a project with one tree(path) instead of listing folders. " +
+                "TOKEN RULES: files under ~300 lines are cheaper with the built-in Read/Edit; several edits in one file = one edit_batch " +
+                "learn a project with one tree(path). help() has the numbers. " +
                 "Errors are JSON {kind,...}: branch on kind. " +
                 "Not listed, callable by name: open(path) outline + peers, check(path) bracket audit, file_info(path) encoding, " +
                 "log(tail, grep, errors_only) journal, recipe_save/recipe_apply/recipe_list. " +
