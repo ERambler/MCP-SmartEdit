@@ -2,6 +2,8 @@
 
 **A safety-first text editor for LLM coding agents.** A zero-dependency [Model Context Protocol](https://modelcontextprotocol.io) stdio server: a **token-budgeted project map** (learn an architecture in one call), edits by **line number** (no byte-exact `old_string` to drift), **syntax-gated saves** (broken code never hits the disk), atomic multi-edit and multi-file transactions, undo, multi-agent collaboration — all with **range reads and diff responses**, so you never pay the whole file in tokens. Works with any MCP client: **ZCode, Claude Desktop, Cursor, Windsurf, Cline**, anything that speaks stdio MCP.
 
+> **For big files, not for everything.** Each turn with this server connected costs about 1.7k tokens for its tool list, against roughly 240 for the built-in Read and Edit. Measured on the same edits: one edit in a 1,040-line file costs 18.7k tokens with Read + Edit and 6.4k with SmartEdit; in a 50-line file it is 0.7k against about 3.7k. Below roughly 300 lines use the built-in Edit; above it, use SmartEdit. Details in [Token economy](#token-economy--the-honest-version).
+
 [![Version](https://img.shields.io/badge/version-v0.13.8-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
 [![CI](https://img.shields.io/badge/CI-build%2Bsmoke-green)](https://github.com/ERambler/MCP-SmartEdit/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-purple)](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -22,7 +24,7 @@ SmartEdit                tree(path) → ONE token-budgeted skeleton: types, inhe
                          nothing to mismatch; broken code is REFUSED at the disk boundary
 ```
 
-## Where it beats the built-in Edit
+## Where it beats the built-in Edit (files above ~300 lines)
 
 | Built-in Edit / str_replace / apply_patch | SmartEdit |
 |---|---|

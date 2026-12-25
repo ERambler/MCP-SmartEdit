@@ -1,6 +1,6 @@
 ---
 name: smartedit
-description: Use the SmartEdit MCP tools (mcp__smartedit__*) INSTEAD of built-in Read/Edit for ALL code work — project orientation (tree FIRST), creating new files (create, not Write), editing any file over ~150 lines, multi-edit series, mass renames, finding occurrences with context, encoding work (cp1251/UTF-16). Fires on file editing, code navigation, understanding a codebase, large-file refactoring. DEFAULT editor for code files — built-in Edit only for trivial one-liners.
+description: Use the SmartEdit MCP tools (mcp__smartedit__*) for code work on BIG files (roughly 300+ lines): project orientation (tree FIRST), range reads (show/find), edits by line number or exact text (replace_lines/replace_content/edit_batch), mass renames, and new files (create). Every turn with it costs ~1.7k tokens for its tool list, so files under ~300 lines are cheaper with the built-in Read/Edit - do not call it for them.
 ---
 
 # SmartEdit — the default line-based editor
@@ -35,7 +35,7 @@ and auto-recovery if a peer raced you.
 ## When SmartEdit (default for code)
 
 - **Orientation in a known OR unknown project**: `tree(path)` — deep skeleton by default (v0.13.2)
-- Any file **> ~150 lines** — the session amortizes across the edit series
+- **Files over ~300 lines** — a whole-file read of a 1,040-line file costs 18.7k tokens, a range read here ~0.9k. Each turn with SmartEdit costs ~1.7k tokens for its tool list, so it pays off only on big files
 - **New files**: `create(path, content)` — RAM until save, gate-checked
 - **Edit series** in one file: 2+ edits → `edit_batch` (atomic, no shift math)
 - **Mass rename**: `replace_all` (literal, not regex, one rev)
@@ -48,7 +48,8 @@ and auto-recovery if a peer raced you.
 
 ## When built-in Edit
 
-- File ≤ 150 lines, one-off single-line tweak, file already in context — and nothing else:
+- **Files under ~300 lines**: one edit in a 50-line file is ~0.7k tokens with Read + Edit against ~3.7k through SmartEdit
+- A small file already in context: just Edit it
   new files go through `create`, code edits through SmartEdit
 
 ## Workflow
