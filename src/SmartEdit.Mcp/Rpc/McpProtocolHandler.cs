@@ -7,7 +7,7 @@ namespace SmartEdit.Mcp.Rpc;
 
 /// <summary>Диспетчер MCP-методов: initialize, ping, tools/list, tools/call.</summary>
 public sealed class McpProtocolHandler(ToolRegistry tools) {
-    public const string ServerVersion = "0.13.7";
+    public const string ServerVersion = "0.13.8";
     public const string ProtocolVersion = "2025-06-18";
 
     /// <summary>
@@ -47,20 +47,18 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
             ServerInfo = new ServerInfoDto { Name = "smartedit", Version = ServerVersion },
             // v0.13.2: инструкции = обязательный жизненный цикл (тот же, что в skills/zcode-smartedit/SKILL.md;
             // держать синхронно). initialize отдаёт их КАЖДОМУ хосту — «скилл добавляется сам», ноль файлов.
-            Instructions = "SmartEdit — line-based code editor; the disk is touched ONLY by save. THE LIFECYCLE: " +
-                "(1) ORIENT: tree(path) first — deep project skeleton: directories, types with inheritance, " +
-                "path:line anchors that plug straight into show/goto; budget_tokens caps it (default 2048). " +
-                "Don't read files whole to learn a project. " +
-                "(2) DRILL IN: goto(path, name), find(path, regex, context=2), show(path, start, end) — ranges, not whole files. " +
-                "(3) NEW FILE: create(path, content) — RAM until first save, seed syntax-checked in the response. " +
-                "(4) EDIT LADDER: replace_content (exact text, no line math) → edit_batch (2+ edits, atomic) → " +
+            Instructions = "SmartEdit: line-based code editor; only save touches the disk. LIFECYCLE: " +
+                "(1) tree(path) first: project skeleton with path:line anchors; never read files whole to learn a project. " +
+                "(2) goto(path, name), find(path, regex, context=2), show(path, start, end): ranges, not whole files. " +
+                "(3) new file: create(path, content): RAM until first save. " +
+                "(4) edit ladder: replace_content (exact text, no line math) → edit_batch (2+ edits, atomic) → " +
                 "replace_all (rename) → edit_transaction (multi-file, all-or-nothing). " +
-                "(5) save(path) ALWAYS closes a series — syntax gate (.cs/.js/.ts/.tsx/.py/.sh via tree-sitter; .json and .xml/.xaml/.csproj/.props/.targets/.config/.resx/.svg via built-in parsers) refuses NEW errors; " +
-                "a response with unsaved:true means save before bash/git. " +
-                "No rituals: no open (every tool takes path). close(path) and sessions() exist for SESSION MANAGEMENT " +
-                "(free the session budget, drop connections, discard edits) — clean sessions also self-evict on their own. " +
-                "Errors are JSON {kind,...}: stale_rev/anchor_mismatch/syntax_gate/disk_conflict/... — branch on kind. " +
-                "help() (by name) maps every tool and error → exact next action.",
+                "(5) save(path) closes a series: the syntax gate refuses NEW errors; unsaved:true = save before bash/git. " +
+                "Every tool takes path: no open ritual. close(path) and sessions() manage sessions; clean ones also self-evict. " +
+                "Errors are JSON {kind,...}: branch on kind. " +
+                "Not listed, callable by name: open(path) outline + peers, check(path) bracket audit, file_info(path) encoding, " +
+                "log(tail, grep, errors_only) journal, recipe_save/recipe_apply/recipe_list. " +
+                "help() maps every tool and error → exact next action.",
         };
     }
 

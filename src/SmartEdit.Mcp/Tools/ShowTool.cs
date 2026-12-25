@@ -7,13 +7,13 @@ namespace SmartEdit.Mcp.Tools;
 sealed class ShowTool : ToolBase {
     public override string Name => "show";
     public override string Description =>
-        "Return numbered lines start..end (1-based, inclusive). Show a range right before editing it. max_chars caps the output (default 20000, max 200000). " +
-        "end past the last line is clamped (eof:true in the response) instead of failing.";
+        "Numbered lines start..end (1-based). Read a range right before editing it.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "start":{"type":"integer","description":"first line, 1-based"},
-          "end":{"type":"integer","description":"last line, inclusive"},
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "start":{"type":"integer"},
+          "end":{"type":"integer","description":"last line; clamped to the end of the file"},
           "max_chars":{"type":"integer","description":"output budget, default 20000"}
         },"required":["start","end"]}
         """;

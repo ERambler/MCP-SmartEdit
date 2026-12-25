@@ -8,17 +8,14 @@ namespace SmartEdit.Mcp.Tools;
 sealed class CreateTool : ToolBase {
     public override string Name => "create";
     public override string Description =>
-        "Create a NEW file as a RAM session (nothing touches disk until save). content seeds it (multi-line, ≤2MB, optional). " +
-        "Existing file or live session on the path → already_exists (create never truncates). Advisory syntax check of the seed is in the response; " +
-        "the FIRST save gates hard (empty baseline = every syntax error is NEW; fix in RAM, save once — force=true is the conscious override). " +
-        "create_parents:true creates missing directories at save. New files: UTF-8 no BOM, LF.";
+        "Create a NEW file in RAM; nothing touches disk until save. An existing file gives already_exists. The first save runs the syntax gate hard: fix the reported errors, then save.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "path":{"type":"string","description":"absolute path of the NEW file"},
-          "content":{"type":"string","description":"seed content (multi-line, default empty)"},
-          "create_parents":{"type":"boolean","description":"default false; true = create missing parent directories at save"},
-          "note":{"type":"string","description":"presence annotation for peers"},
-          "attention":{"type":"boolean","description":"#5 opt-in seen-tracking for the new document"}
+          "path":{"type":"string"},
+          "content":{"type":"string"},
+          "create_parents":{"type":"boolean","description":"create missing directories at save"},
+          "note":{"type":"string"},
+          "attention":{"type":"boolean","description":"track seen ranges"}
         },"required":["path"]}
         """;
 

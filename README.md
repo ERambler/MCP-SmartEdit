@@ -2,12 +2,12 @@
 
 **A safety-first text editor for LLM coding agents.** A zero-dependency [Model Context Protocol](https://modelcontextprotocol.io) stdio server: a **token-budgeted project map** (learn an architecture in one call), edits by **line number** (no byte-exact `old_string` to drift), **syntax-gated saves** (broken code never hits the disk), atomic multi-edit and multi-file transactions, undo, multi-agent collaboration — all with **range reads and diff responses**, so you never pay the whole file in tokens. Works with any MCP client: **ZCode, Claude Desktop, Cursor, Windsurf, Cline**, anything that speaks stdio MCP.
 
-[![Version](https://img.shields.io/badge/version-v0.13.7-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
+[![Version](https://img.shields.io/badge/version-v0.13.8-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
 [![CI](https://img.shields.io/badge/CI-build%2Bsmoke-green)](https://github.com/ERambler/MCP-SmartEdit/actions/workflows/ci.yml)
 [![.NET](https://img.shields.io/badge/.NET-10-purple)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20server-orange)](https://modelcontextprotocol.io)
-[![Selftest](https://img.shields.io/badge/selftest-351%20checks%20ALL%20PASS-brightgreen)](#verification)
+[![Selftest](https://img.shields.io/badge/selftest-363%20checks%20ALL%20PASS-brightgreen)](#verification)
 
 ## The pain it kills
 
@@ -39,10 +39,11 @@ SmartEdit                tree(path) → ONE token-budgeted skeleton: types, inhe
 
 What actually saves tokens on large files:
 
+- **A small tool list** (v0.13.8): the manifest is paid on every turn. 21 tools with full prose cost 4,087 tokens a turn; one-line descriptions, schemas without boilerplate and a 14-tool list bring it to 1,487, and the startup instructions went from 340 to 255 (same tokenizer as the UTF-8 numbers below). Seven more tools answer by name.
 - **Range reads instead of whole-file reads**: `show(start, end, max_chars)` reads exactly the lines you edit. Editing line 4500 of a 10k-line file never pays for lines 1–4499.
 - **`find` returns edit-ready spans**: hits carry a `span {start, end}` + snippet — you edit the span directly, no follow-up `show` round-trip.
 - **`tree(deep)` — the orientation pass in one call** (v0.13.2): an aider-style project skeleton instead of reading files whole — types with inheritance edges (`ToolBase(src/…/ToolBase.cs:13)`), top members with doc lines, `path:line` anchors in `show`/`replace_lines` coordinates. `budget_tokens` caps the skeleton (default 2048); the file inventory is always complete and the tail is honest (`… +N types`). Parsed by the same built-in tree-sitter the gate uses; mtime-cached (warm re-render ≈ ms).
-- **`code_outline` rides along with `open`**: top-50 symbols with line numbers for files ≤5k lines — the "read the tree → read the file" ceremony collapses into one call.
+- **`code_outline` rides along with `open`** (by name): top-50 symbols with line numbers for files ≤5k lines — the "read the tree → read the file" ceremony collapses into one call.
 - **Diff responses**: every mutation returns a unified diff (±3 lines context), not the file. An insertion above 12 lines is summarized (`… [+N lines omitted]`) — you just wrote those lines: a 150-line insert 44,295 → 520 tokens (v0.13.7).
 - **`replace_content`**: exact-text anchors, no line math → fewer failed calls, fewer re-reads.
 - **RAM staging**: edits accumulate in memory, `save` is explicit and rare — intermediate states cost zero round-trips.
@@ -150,7 +151,7 @@ Downloads the latest release to `%LOCALAPPDATA%\SmartEdit\bin`, runs the selftes
 
 ## Verification
 
-- **351 selftest checks** (exit 0/1, CI gate on every push): five-language literal fixtures, anchored diagnostics, stale-recovery scenarios, save-torture (byte-exact disk verification after every save), the piece-table corruption regression, `create` semantics, encodings, collaboration, undo, session-eviction locks (idle/cap/never-dirty/re-open), tree-map locks (inheritance edges, budget tail, auto-fallback, mtime cache, junk skip, DTO folding), 300 MB big-file flow, full protocol round-trip, corpus fuzz (every repo .cs file must pass the audit).
+- **363 selftest checks** (exit 0/1, CI gate on every push): five-language literal fixtures, anchored diagnostics, stale-recovery scenarios, save-torture (byte-exact disk verification after every save), the piece-table corruption regression, `create` semantics, encodings, collaboration, undo, session-eviction locks (idle/cap/never-dirty/re-open), tree-map locks (inheritance edges, budget tail, auto-fallback, mtime cache, junk skip, DTO folding), 300 MB big-file flow, full protocol round-trip, corpus fuzz (every repo .cs file must pass the audit).
 - **70 live smoke checks** (~1 s, CI gate on build *and* on the published release binary): real server over stdio, every tool happy-path + edges, plus a **drunk-LLM pack** — wrong line math, ancient revs, hallucinated session ids, garbage-typed args, 50K-char edits, double-edits. The server must help, not crash.
 - Per-call milliseconds are written to the shared journal — audit performance yourself.
 
@@ -158,6 +159,7 @@ Downloads the latest release to `%LOCALAPPDATA%\SmartEdit\bin`, runs the selftes
 
 Brief — the full history lives in [CHANGELOG.md](CHANGELOG.md).
 
+- **v0.13.8** — the tool list goes on a diet: 21 → 14 listed tools, 4,087 → 1,487 tokens per turn; seven tools stay supported by name, startup instructions 340 → 255; `replace_content` handles a snippet that ends in a line break
 - **v0.13.7** — answers speak UTF-8 as is (2–6× fewer tokens on non-English text), large insertions are no longer echoed back, `show` clamps `end` instead of failing, unknown arguments get a hint instead of a silent no-op
 - **v0.13.6** — session budget 32 → **128**; `close` and `sessions` return to the manifest — agents can SEE and manage their sessions (#38)
 - **v0.13.5** — the syntax gate extends to **JSON and the XML family** (`.json`, `.xml`, `.xaml`, `.csproj`, …) via built-in .NET parsers — no new grammars or natives; +8 selftest locks (331 total)
@@ -175,7 +177,7 @@ Brief — the full history lives in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-Manifest is 21 tools: 6 hidden ones (symbols/calc/convert/sync/help/edit_transaction — zero live use) still answer by name with a deprecation wrapper; `close` and `sessions` returned to the manifest for session management (#38) after field data showed agents hitting the session budget. Map phase 2: cross-language anchors (API routes ↔ handlers ↔ `fetch` sites, tables ↔ models) — string anchors, no LSP. Next: a public tokens-per-task benchmark vs built-in editors. Known limits: Python indentation slips past the gate; HTML is not gated (lenient by nature); the XML-side gate is well-formedness only, not XAML semantics; Windows-first distribution.
+Manifest is 14 tools (v0.13.8). Seven more are supported but not listed: `open`, `check`, `file_info`, `log`, `recipe_save`, `recipe_apply`, `recipe_list` answer by name with no deprecation wrapper, and are named in the startup instructions and in `help()`. Six deprecated ones (symbols/calc/convert/sync/help/edit_transaction — zero live use) still answer by name with a deprecation wrapper; `close` and `sessions` stay listed for session management (#38) after field data showed agents hitting the session budget. Map phase 2: cross-language anchors (API routes ↔ handlers ↔ `fetch` sites, tables ↔ models) — string anchors, no LSP. Next: a public tokens-per-task benchmark vs built-in editors. Known limits: Python indentation slips past the gate; HTML is not gated (lenient by nature); the XML-side gate is well-formedness only, not XAML semantics; Windows-first distribution.
 
 ## License
 

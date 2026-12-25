@@ -7,18 +7,16 @@ namespace SmartEdit.Mcp.Tools;
 sealed class ReplaceAllTool : ToolBase {
     public override string Name => "replace_all";
     public override string Description =>
-        "Replace a literal substring in EVERY line of the session (all occurrences per line; plain text, NOT regex — no escaping needed). " +
-        "The perfect rename primitive: one call, one rev bump. Refuses with kind=too_large if more than max_lines lines match " +
-        "(default 200, max 2000) — a partial rename would break the code; narrow or chunk via edit_batch. " +
-        "Returns occurrences + changed line numbers + per-line diffs. dry_run=true → preview only.";
+        "Rename primitive: replace a literal substring in every line (plain text, not regex). Refuses with too_large if more than max_lines lines would change.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "find":{"type":"string","description":"literal text to find (not regex)"},
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "find":{"type":"string","description":"literal text, not regex"},
           "replace":{"type":"string"},
-          "max_lines":{"type":"integer","description":"cap on changed lines, default 200, max 2000; above → refuse"},
-          "expected_rev":{"type":"integer","description":"optional: omit = the last rev you observed (server tracks it)"},
-          "dry_run":{"type":"boolean","description":"default false"}
+          "max_lines":{"type":"integer","description":"default 200, max 2000"},
+          "expected_rev":{"type":"integer"},
+          "dry_run":{"type":"boolean"}
         },"required":["find","replace"]}
         """;
 

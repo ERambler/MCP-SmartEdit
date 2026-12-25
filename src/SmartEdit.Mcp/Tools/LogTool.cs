@@ -7,18 +7,16 @@ namespace SmartEdit.Mcp.Tools;
 /// v0.5: экстремная ручка — общий журнал сервера (все чаты/проекты/процессы): хвост, фильтры, grep.
 /// Агент сам себе «прокручивает» прошлое: что делал, что упало и с каким kind.
 /// </summary>
-sealed class LogTool : ToolBase {
+sealed class LogTool : ByNameTool {
     public override string Name => "log";
     public override string Description =>
-        "Emergency handle: the SHARED server log across all chats/projects/processes (every tool call, error+kind, per-pid). " +
-        "tail=N (default 50, max 500) returns the LAST matching lines; level=INFO|WARN|ERROR filters; grep=substring filter; " +
-        "errors_only=true → [ERROR] only. Rotates at 5MB (mcp.log.1/.2 kept). Use to retrace your own past actions or diagnose a weird session.";
+        "Shared server journal across all chats: every call and every error. tail=N last lines; grep, level, errors_only filter them.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "tail":{"type":"integer","description":"last N matching lines, default 50, max 500"},
-          "level":{"type":"string","enum":["INFO","WARN","ERROR"],"description":"filter by level"},
+          "tail":{"type":"integer","description":"default 50, max 500"},
+          "level":{"type":"string","enum":["INFO","WARN","ERROR"]},
           "grep":{"type":"string","description":"substring filter"},
-          "errors_only":{"type":"boolean","description":"shortcut for level=ERROR"}
+          "errors_only":{"type":"boolean"}
         },"required":[]}
         """;
 

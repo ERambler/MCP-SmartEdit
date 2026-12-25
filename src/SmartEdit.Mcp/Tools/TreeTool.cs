@@ -7,19 +7,15 @@ namespace SmartEdit.Mcp.Tools;
 sealed class TreeTool : ToolBase {
     public override string Name => "tree";
     public override string Description =>
-        "Use this FIRST to understand project structure/architecture. deep=true (default): ONE token-budgeted aider-style " +
-        "skeleton — types with inheritance edges (Base resolved to file:line), top members with doc lines, exact path:line anchors " +
-        "(same numbering as show/replace_lines — saw it = edit it), catalogs as the repo lies + langs header. " +
-        "Do NOT use it to read file bodies — show() is for that. Auto-falls-back to the flat list when pattern/recent_hours given " +
-        "(point query — skeleton not needed): files (relative paths, lines, bytes), C# grouped by namespace, skips bin/obj/.git/node_modules/.vs/packages/build/dist.";
+        "Call FIRST. Project map: a code skeleton with types, members and path:line anchors (deep, default), or a flat file list when pattern/recent_hours is set. Not for file bodies: use show.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "path":{"type":"string","description":"directory to scan"},
-          "deep":{"type":"boolean","description":"default true: skeleton + inheritance + path:line anchors; false = flat file list"},
-          "budget_tokens":{"type":"integer","description":"skeleton token budget, default 2048 (512..8192); the file inventory is always complete"},
-          "pattern":{"type":"string","description":"file glob filter, default all; non-default disables deep"},
+          "path":{"type":"string","description":"directory"},
+          "deep":{"type":"boolean","description":"default true: skeleton; false = flat file list"},
+          "budget_tokens":{"type":"integer","description":"skeleton budget, default 2048"},
+          "pattern":{"type":"string","description":"file glob filter; switches to the flat list"},
           "max_files":{"type":"integer","description":"default 1500"},
-          "recent_hours":{"type":"integer","description":"only files modified within last N hours (flat, newest first); disables deep"}
+          "recent_hours":{"type":"integer","description":"files changed within N hours, newest first"}
         },"required":["path"]}
         """;
 

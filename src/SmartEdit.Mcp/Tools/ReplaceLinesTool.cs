@@ -7,21 +7,18 @@ namespace SmartEdit.Mcp.Tools;
 sealed class ReplaceLinesTool : ToolBase {
     public override string Name => "replace_lines";
     public override string Description =>
-        "Replace lines start..end (1-based, inclusive) with new_text lines. new_text='' deletes the range; a lone trailing newline is ignored. " +
-        "expected_rev (optional: omit = the last rev you observed) must equal the current rev; on mismatch the error carries current_rev. " +
-        "retry_on_stale=true (#1): on stale_rev auto-retry ONCE at the fresh rev when it is provably safe — expect_old anchor still matches, or the range was untouched by the intervening edits (line shifts tracked); response gains recovered=true + intervening=[what others did]. Never blind: changed range → structured stale_conflict with the current text of the range. " +
-        "expect_old (optional anchor): exact current text of the range — guards against wrong-line math (kind=anchor_mismatch names the line). " +
-        "dry_run=true returns the diff without applying. For 2+ edits use edit_batch.";
+        "Replace lines start..end (1-based, inclusive) with new_text ('' = delete). expect_old = the exact current text of the range: it catches stale line numbers. Several edits: edit_batch.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
           "start":{"type":"integer"},
           "end":{"type":"integer"},
-          "new_text":{"type":"string","description":"replacement lines ('' = delete)"},
-          "expect_old":{"type":"string","description":"optional anchor: exact current text of start..end"},
-          "expected_rev":{"type":"integer","description":"optional: omit = the last rev you observed (server tracks it)"},
-          "retry_on_stale":{"type":"boolean","description":"auto-retry once on stale_rev when provably safe (anchor intact or range untouched); default false"},
-          "dry_run":{"type":"boolean","description":"default false"}
+          "new_text":{"type":"string"},
+          "expect_old":{"type":"string","description":"exact current text of start..end"},
+          "expected_rev":{"type":"integer"},
+          "retry_on_stale":{"type":"boolean","description":"retry once on a stale rev when provably safe"},
+          "dry_run":{"type":"boolean"}
         },"required":["start","end","new_text"]}
         """;
 

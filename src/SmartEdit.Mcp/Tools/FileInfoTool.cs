@@ -5,13 +5,15 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class FileInfoTool : ToolBase {
+sealed class FileInfoTool : ByNameTool {
     public override string Name => "file_info";
     public override string Description =>
-        "File attributes without opening a session: size, encoding (BOM/UTF-8 validation sample), newline style, " +
-        "timestamps, read-only/hidden, is-code flag. Cheap — reads only the first 64KB.";
-    public override string InputSchemaJson =>
-        """{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}""";
+        "File facts without opening it: size, encoding, BOM, line endings, timestamps.";
+    public override string InputSchemaJson => """
+        {"type":"object","properties":{
+          "path":{"type":"string"}
+        },"required":["path"]}
+        """;
 
     public override Task<string> ExecuteAsync(JsonElement args, CancellationToken ct) {
         string path = args.GetString("path");

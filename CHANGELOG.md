@@ -1,4 +1,16 @@
 # Changelog
+## v0.13.8 (2025-12-25)
+
+A smaller tool list. The manifest travels to the model on every turn, so its size is paid hundreds of times per session: 21 tools with full prose came to 4,087 tokens a turn (1,961 in descriptions, 2,126 in schemas). Numbers below use the same public tokenizer as v0.13.7, as a proxy.
+
+- **One-line descriptions.** Each tool says what it does and the one thing that prevents misuse. The longer guidance (rev protocol, error kinds, the gate's file list) was not lost: it lives in `help()` and in the error payloads, which arrive exactly when needed.
+- **Schemas without boilerplate.** `path` and `session_id` are no longer explained on every tool; optional flags speak for themselves. A short hint stays only where a name is ambiguous (`end = start-1` inserts, `force` overwrites). Descriptions 1,961 → 457, schemas 2,126 → 1,030.
+- **Seven tools left the list and stay fully supported by name**: `open`, `check`, `file_info`, `log`, `recipe_save`, `recipe_apply`, `recipe_list`. They are not deprecated — no wrapper, no warning — and the startup instructions and `help()` name them, so an agent can still find them (the lesson of #38: a hidden tool nobody names is a tool that does not exist). Manifest 21 → **14 tools, 4,087 → 1,487 tokens per turn**.
+- **Shorter startup instructions**: 340 → 255 tokens; they also gained the list of by-name tools. Per turn, the fixed cost of the tool layer went from 4,427 to 1,742 tokens (−61%).
+- **A ratchet** so it cannot grow back: selftest locks the list at 14 tools, caps the manifest at 7,500 characters, allows one or two sentences per description and short property hints.
+- **`replace_content` understands a snippet that ends with a line break.** `find: "b\n"` used to grab the next line as well: `not_found` when the matched line was the last one, a false `anchor_mismatch` when the next line was blank. Now the last line of such a snippet is a whole line and the match stops at its end: a replacement that also ends with a line break swaps whole lines, one that does not joins the next line.
+- Locks (+12, total **363**), smoke 70.
+
 ## v0.13.7 (2026-12-25)
 
 Quieter answers. A day of field use on a Russian-commented C#/XAML project produced a list of pains; this release takes the four that cost the most and break nothing.

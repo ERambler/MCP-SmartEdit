@@ -4,18 +4,15 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class RecipeSaveTool : ToolBase {
+sealed class RecipeSaveTool : ByNameTool {
     public override string Name => "recipe_save";
     public override string Description =>
-        "#8: persist a validated refactor as a named recipe — ordered steps {find, replace} with {{param}} placeholders. " +
-        "Replay via recipe_apply(name, params, paths): each find must occur EXACTLY ONCE in every target (text anchors, no line numbers).";
+        "Save a validated refactor as a named recipe: ordered {find, replace} steps with {{param}} placeholders, replayed by recipe_apply.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "name":{"type":"string","description":"[a-z0-9._-], ≤64 chars"},
-          "steps":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","properties":{
-            "find":{"type":"string","description":"exact anchor text (may be multi-line, may contain {{param}})"},
-            "replace":{"type":"string","description":"replacement, reuses {{param}}"} },"required":["find","replace"]}},
-          "description":{"type":"string","description":"what this recipe does (shown in recipe_list)"}
+          "name":{"type":"string","description":"[a-z0-9._-], max 64 chars"},
+          "steps":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","properties":{"find":{"type":"string"},"replace":{"type":"string"}},"required":["find","replace"]}},
+          "description":{"type":"string","description":"one line, shown in recipe_list"}
         },"required":["name","steps"]}
         """;
 

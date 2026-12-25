@@ -7,16 +7,14 @@ namespace SmartEdit.Mcp.Tools;
 sealed class SaveTool : ToolBase {
     public override string Name => "save";
     public override string Description =>
-        "Write edits to disk: atomic temp+rename, .smartedit-bak backup (backup=true), rejects if the file changed on disk since open; force=true DISCARDS the on-disk version (prefer show + re-apply). " +
-        "encoding: 'keep' (default — original encoding/BOM preserved) or 'utf8' (no BOM, converts). Session stays open; rev does NOT change (save does not renumber lines). " +
-        "gate/v1: .cs/.js/.ts/.tsx/.py/.sh (tree-sitter) plus .json and the XML family (.xml/.xaml/.csproj/.props/.targets/.config/.resx/.svg — built-in parsers, well-formedness): BLOCKED with kind syntax_gate if the edit introduced NEW syntax errors vs baseline (old errors never block); fix them or force=true. " +
-        "Result carries gate status + new errors (kind error|missing, 1-based row/col; missing names the absent token).";
+        "Write the edits to disk. The syntax gate refuses NEW errors (syntax_gate): fix them, or force=true to publish anyway; force also overwrites a file that changed on disk since open. rev does not change.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "backup":{"type":"boolean","description":"default true"},
-          "encoding":{"type":"string","enum":["keep","utf8"],"description":"default keep (original encoding)"},
-          "force":{"type":"boolean","description":"overwrite despite external changes, default false"}
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "backup":{"type":"boolean","description":"default true: leaves a .smartedit-bak file"},
+          "encoding":{"type":"string","enum":["keep","utf8"],"description":"default keep: original encoding and BOM"},
+          "force":{"type":"boolean","description":"publish despite syntax errors or external disk changes"}
         },"required":[]}
         """;
 

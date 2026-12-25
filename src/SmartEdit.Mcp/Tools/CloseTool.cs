@@ -8,14 +8,12 @@ namespace SmartEdit.Mcp.Tools;
 sealed class CloseTool : ToolBase {
     public override string Name => "close";
     public override string Description =>
-        "Close/detach a session (path or session_id). NOT a ritual: clean sessions auto-release the file and self-evict " +
-        "(idle 30m / document cap). Use it for SESSION MANAGEMENT: free the session budget when the harness reports the " +
-        "limit, drop your own connection to a busy file, or force-drop YOUR unsaved edits (discard=true — a .smartedit-shadow " +
-        "backup stays on disk as insurance; without it a dirty session refuses to close).";
+        "Detach from a document by path or session_id. Unsaved edits refuse unless discard=true (a shadow copy stays). Clean sessions free themselves: no need to close routinely.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "discard":{"type":"boolean","description":"default false"}
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "discard":{"type":"boolean","description":"drop my unsaved edits; a .smartedit-shadow copy stays"}
         },"required":[]}
         """;
 

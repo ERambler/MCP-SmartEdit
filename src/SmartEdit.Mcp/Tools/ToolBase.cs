@@ -24,6 +24,9 @@ public abstract class ToolBase : ITool {
     /// </summary>
     public virtual bool Hidden => false;
 
+    /// <summary>v0.13.8: not in tools/list, supported (see ITool.Unlisted). virtual for the same DIM reason.</summary>
+    public virtual bool Unlisted => false;
+
     /// <summary>Сериализация результата (AOT: только source-gen контексты).</summary>
     protected static string Json<T>(T value, JsonTypeInfo<T> typeInfo) =>
         JsonSerializer.Serialize(value, typeInfo);

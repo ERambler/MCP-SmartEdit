@@ -9,23 +9,15 @@ namespace SmartEdit.Mcp.Tools;
 sealed class BatchTool : ToolBase {
     public override string Name => "edit_batch";
     public override string Description =>
-        "Atomic series of line edits in ONE call: edits=[{start,end,new_text,expect_old?}]. " +
-        "All ranges and expect_old anchors are validated BEFORE anything applies — one bad edit rejects the whole batch (nothing applied, kind=batch_overlap/anchor_mismatch says which). " +
-        "retry_on_stale=true (#1): on stale_rev auto-retry ONCE at the fresh rev — every edit must be provably safe (anchor intact, or range untouched with tracked line shifts); otherwise structured stale_conflict. " +
-        "Line numbers are the CURRENT numbering for every edit: applied bottom-up, no shift math. " +
-        "end = start-1 inserts before start. One rev bump total; response carries per-edit diffs in your order. dry_run=true → diffs only.";
+        "Several line edits in ONE call, all or nothing: edits=[{start,end,new_text,expect_old?}] on the current numbering (applied bottom-up). end=start-1 inserts before start. One bad edit rejects the batch.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "edits":{"type":"array","maxItems":200,"items":{"type":"object","properties":{
-            "start":{"type":"integer","description":"first line, 1-based"},
-            "end":{"type":"integer","description":"last line inclusive; end=start-1 → insert before start"},
-            "new_text":{"type":"string"},
-            "expect_old":{"type":"string","description":"optional anchor: exact current text of start..end; mismatch rejects the batch"}
-          },"required":["start","end","new_text"]}},
-          "expected_rev":{"type":"integer","description":"optional: omit = the last rev you observed (server tracks it)"},
-          "retry_on_stale":{"type":"boolean","description":"auto-retry once on stale_rev when every edit is provably safe; default TRUE since v0.8 (pass false for the plain stale_rev)"},
-          "dry_run":{"type":"boolean","description":"default false"}
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "edits":{"type":"array","maxItems":200,"items":{"type":"object","properties":{"start":{"type":"integer"},"end":{"type":"integer","description":"start-1 = insert before start"},"new_text":{"type":"string"},"expect_old":{"type":"string","description":"exact current text of the range"}},"required":["start","end","new_text"]}},
+          "expected_rev":{"type":"integer"},
+          "retry_on_stale":{"type":"boolean","description":"default true"},
+          "dry_run":{"type":"boolean"}
         },"required":["edits"]}
         """;
 

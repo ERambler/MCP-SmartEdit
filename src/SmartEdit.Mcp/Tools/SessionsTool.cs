@@ -8,9 +8,7 @@ namespace SmartEdit.Mcp.Tools;
 sealed class SessionsTool : ToolBase {
     public override string Name => "sessions";
     public override string Description =>
-        "List open documents and every attachment (session management/diagnostics): path, shared rev, dirty, per-editor id/note/pending edits/stale marker. " +
-        "Use to see who holds what — pair with close(path) to free the session budget or drop a connection. Clean documents never lock " +
-        "files between calls (v0.8.2); a DIRTY document holds its file until save/close.";
+        "Who holds which document: open documents, unsaved edits, attached editors. Pair with close(path).";
     public override string InputSchemaJson => """{"type":"object","properties":{},"required":[]}""";
 
     public override Task<string> ExecuteAsync(JsonElement args, CancellationToken ct)

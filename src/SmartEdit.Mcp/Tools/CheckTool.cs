@@ -4,14 +4,14 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class CheckTool : ToolBase {
+sealed class CheckTool : ByNameTool {
     public override string Name => "check";
     public override string Description =>
-        "Bracket balance {}[]() for code, <> for XML/HTML, on a line range (default: whole file). " +
-        "Strings/comments/interpolation are excluded by a state machine (code inside {holes} of $\"…\" is kept); <> in C# is NOT checked (generics).";
+        "Bracket balance audit of a line range (default: whole file); strings and comments are skipped. Changes nothing.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
           "start":{"type":"integer"},
           "end":{"type":"integer"}
         },"required":[]}

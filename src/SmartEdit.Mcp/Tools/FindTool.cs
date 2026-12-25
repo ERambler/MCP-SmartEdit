@@ -7,16 +7,16 @@ namespace SmartEdit.Mcp.Tools;
 sealed class FindTool : ToolBase {
     public override string Name => "find";
     public override string Description =>
-        "Regex search across session lines after after_line. Returns line numbers + short previews + where (breadcrumb Ns.Class.Member " +
-        "if symbols were requested). context=N adds a numbered snippet around each hit (all occurrences view). Feed line numbers into replace_lines/insert_after.";
+        "Regex search in one file: line numbers and short previews; context=N adds a numbered snippet around each hit.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
           "regex":{"type":"string","description":".NET regex"},
-          "after_line":{"type":"integer","description":"skip lines up to this one (default 0)"},
+          "after_line":{"type":"integer","description":"skip lines up to this one"},
           "max_hits":{"type":"integer","description":"default 20, max 200"},
-          "context":{"type":"integer","description":"lines around each hit for snippets, default 0, max 10"},
-          "ignore_case":{"type":"boolean","description":"default false"}
+          "context":{"type":"integer","description":"lines around each hit, max 10"},
+          "ignore_case":{"type":"boolean"}
         },"required":["regex"]}
         """;
 

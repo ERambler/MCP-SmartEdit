@@ -7,14 +7,15 @@ namespace SmartEdit.Mcp.Tools;
 sealed class InsertAfterTool : ToolBase {
     public override string Name => "insert_after";
     public override string Description =>
-        "Insert text after line N (line=0 inserts at top). Same rev contract and dry_run as replace_lines.";
+        "Insert text after line N (N=0: at the top).";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "line":{"type":"integer","description":"0 = at top"},
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "line":{"type":"integer","description":"0 = top of file"},
           "text":{"type":"string"},
-          "expected_rev":{"type":"integer","description":"optional: omit = the last rev you observed (server tracks it)"},
-          "dry_run":{"type":"boolean","description":"default false"}
+          "expected_rev":{"type":"integer"},
+          "dry_run":{"type":"boolean"}
         },"required":["line","text"]}
         """;
 

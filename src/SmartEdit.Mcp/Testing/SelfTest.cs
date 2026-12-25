@@ -59,7 +59,7 @@ public static class SelfTest {
         V135ManagedGate.Run(dir);
         V136SessionBudget.Run(dir);
         V137Quiet.Run(dir);
-        await V137Quiet.ProtocolAsync(dir);
+        await V137Quiet.ProtocolAsync(dir); await V138Manifest.Run(dir); V138TailBreak.Run(dir);
         V110Attention.Run(dir);
         V111Recipes.Run(dir);
         V112Incident.Run(dir);
@@ -309,7 +309,7 @@ public static class SelfTest {
             && instr.Contains("unsaved:true"), "proto: initialize instructions = lifecycle");
 
         (res, err) = await h.HandleAsync(new RpcRequest { Method = "tools/list", Id = J("2") });
-        SelfTest.Check(err is null && res!.Value.GetProperty("tools").GetArrayLength() == 21, "proto: 21 инструмент (6 скрыты: symbols/calc/convert/sync/help/edit_transaction; close и sessions вернулись — #38)");
+        SelfTest.Check(err is null && res!.Value.GetProperty("tools").GetArrayLength() == 14, "proto: 14 listed tools (v0.13.8: 6 deprecated + 7 by-name are not listed; close and sessions stay — #38)");
 
         string p = Path.Combine(dir, "proto.txt");
         File.WriteAllText(p, "1\n2\n3\n");
@@ -2348,5 +2348,74 @@ static class V137Quiet {
             $"v0.13.7: show over tools/call = raw UTF-8 + eof:true ({text[..Math.Min(text.Length, 120)]})");
         string wire = JsonSerializer.Serialize(new RpcResponse { Id = JsonDocument.Parse("2").RootElement.Clone(), Result = res }, RpcJson.Wire.RpcResponse);
         SelfTest.Check(!wire.Contains('\n') && !wire.Contains('\r') && wire.Contains("первая"), "v0.13.7: the response on the wire is one line of UTF-8");
+    }
+}
+
+/// <summary>
+/// v0.13.8: the manifest is the one cost every turn pays. Locks: a short list of listed tools, by-name tools answer
+/// without the deprecation wrapper, and a size ratchet so descriptions and schemas cannot grow back.
+/// </summary>
+static class V138Manifest {
+    public static async Task Run(string dir) {
+        var tools = new ToolRegistry();
+        tools.RegisterAllTools();
+        var listed = tools.ListTools().Tools;
+        string[] names = [.. listed.Select(t => t.Name)];
+        SelfTest.Check(names.Length == 14 && names.Contains("sessions") && names.Contains("close")
+            && !names.Contains("open") && !names.Contains("recipe_apply"), $"v0.13.8: 14 listed tools ({names.Length})");
+        int size = listed.Sum(t => t.Description.Length + t.InputSchema.GetRawText().Length);
+        SelfTest.Check(size <= 7500, $"v0.13.8: manifest is {size} chars (ratchet: 7500)");
+        SelfTest.Check(listed.All(t => t.Description.Length <= 230), "v0.13.8: every tool description is one or two sentences");
+        int longest = 0, boilerplate = 0;
+        foreach (var t in listed) {
+            if (!t.InputSchema.TryGetProperty("properties", out var props)) continue;
+            foreach (var prop in props.EnumerateObject()) {
+                if (props.TryGetProperty("session_id", out _) && (prop.Name is "session_id" or "path") && prop.Value.GetRawText().Contains("description")) boilerplate++;
+                if (prop.Value.ValueKind == JsonValueKind.Object && prop.Value.TryGetProperty("description", out var d))
+                    longest = Math.Max(longest, d.GetString()!.Length);
+            }
+        }
+        SelfTest.Check(longest <= 60 && boilerplate == 0,
+            $"v0.13.8: property hints are short, the path/session_id pair carries none (longest {longest}, boilerplate {boilerplate})");
+        string hidden = tools.CallAsync("help", null, default).GetAwaiter().GetResult();
+        string unlisted = tools.CallAsync("recipe_list", null, default).GetAwaiter().GetResult();
+        SelfTest.Check(hidden.StartsWith("{\"deprecated\":true", StringComparison.Ordinal) && !unlisted.Contains("deprecated"),
+            "v0.13.8: by-name tools answer as is, deprecated ones keep the wrapper");
+        string p = Path.Combine(dir, "manifest-proto.txt");
+        File.WriteAllText(p, "1\n2\n", new UTF8Encoding(false));
+        var h = new McpProtocolHandler(tools);
+        var (res, err) = await h.HandleAsync(new RpcRequest {
+            Method = "tools/call", Id = JsonDocument.Parse("1").RootElement.Clone(),
+            Params = JsonDocument.Parse($"{{\"name\":\"file_info\",\"arguments\":{{\"path\":{JsonSerializer.Serialize(p, RpcJson.Default.String)}}}}}").RootElement.Clone(),
+        });
+        SelfTest.Check(err is null && res is not null && !res.Value.GetRawText().Contains("deprecated"),
+            "v0.13.8: file_info answers over the protocol with no wrapper");
+    }
+}
+
+/// <summary>
+/// v0.13.8: replace_content with a snippet that ends with a line break. "b\n" used to grab the next line as well:
+/// not_found when the matched line was the last one, a false anchor_mismatch when the next line was blank.
+/// </summary>
+static class V138TailBreak {
+    public static void Run(string dir) {
+        var tools = new ToolRegistry();
+        tools.RegisterAllTools();
+        int n = 0;
+        string Run(string content, string find, string replace) {
+            string p = Path.Combine(dir, $"tail-break-{++n}.txt");
+            File.WriteAllText(p, content);
+            string Q(string v) => JsonSerializer.Serialize(v, RpcJson.Default.String); // find/replace carry real line breaks
+            string json = $$"""{"path":{{Q(p)}},"find":{{Q(find)}},"replace":{{Q(replace)}}}""";
+            _ = tools.CallAsync("replace_content", JsonDocument.Parse(json).RootElement.Clone(), default).GetAwaiter().GetResult();
+            var d = Sessions.Resolve(null, p).Doc;
+            return string.Join("\n", Enumerable.Range(1, d.TotalLines).Select(d.GetLineText));
+        }
+        SelfTest.Check(Run("a\nb\n\nc\n", "b\n", "B\n") == "a\nB\n\nc", "v0.13.8: snippet ending in a line break, blank line after it: whole-line replace");
+        SelfTest.Check(Run("a\nb\n", "b\n", "B\n") == "a\nB", "v0.13.8: a snippet ending in a line break is found on the last line");
+        SelfTest.Check(Run("ab\nx\n", "b\n", "B\n") == "aB\nx", "v0.13.8: the text before the snippet on its first line stays");
+        SelfTest.Check(Run("a\nb\nc\n", "a\nb\n", "X\nY\n") == "X\nY\nc", "v0.13.8: two whole lines in, two whole lines out");
+        SelfTest.Check(Run("a\nb\nc\n", "b\n", "X") == "a\nXc", "v0.13.8: a replacement without a line break joins the next line");
+        SelfTest.Check(Run("a\nb\n\nc\n", "b\n", "X") == "a\nX\nc", "v0.13.8: joining across a blank line keeps the lines after it");
     }
 }

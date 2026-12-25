@@ -15,6 +15,11 @@ public interface ITool {
     /// ответ несёт deprecation-предупреждение, журнал пишет deprecated:name.
     /// </summary>
     bool Hidden => false;
+    /// <summary>
+    /// v0.13.8: not in tools/list (the manifest is paid on every turn), but a supported tool: named in the
+    /// initialize instructions and in help(), answers by name with no wrapper.
+    /// </summary>
+    bool Unlisted => false;
     Task<string> ExecuteAsync(JsonElement args, CancellationToken ct);
 }
 
@@ -23,13 +28,18 @@ public abstract class HiddenTool : ToolBase {
     public override bool Hidden => true;
 }
 
+/// <summary>v0.13.8: a supported tool that is not in tools/list; it answers by name like any listed tool.</summary>
+public abstract class ByNameTool : ToolBase {
+    public override bool Unlisted => true;
+}
+
 public sealed class ToolRegistry {
     readonly Dictionary<string, ITool> _byName = new(StringComparer.OrdinalIgnoreCase);
     readonly ConcurrentDictionary<string, HashSet<string>> _knownArgs = new(StringComparer.OrdinalIgnoreCase);
     public void Register(ITool tool) => _byName[tool.Name] = tool;
 
     public ToolsListResult ListTools() => new() {
-        Tools = _byName.Values.Where(t => !t.Hidden).Select(t => new ToolInfoDto {
+        Tools = _byName.Values.Where(t => !t.Hidden && !t.Unlisted).Select(t => new ToolInfoDto {
             Name = t.Name,
             Description = t.Description,
             InputSchema = JsonDocument.Parse(t.InputSchemaJson).RootElement.Clone(),

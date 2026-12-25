@@ -4,19 +4,16 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class OpenTool : ToolBase {
+sealed class OpenTool : ByNameTool {
     public override string Name => "open";
     public override string Description =>
-        "Open a text file as an edit session. Any size for UTF-8 (memory-mapped); non-UTF-8 needs encoding param (cp1251|utf-16le|utf-16be, up to 256MB). " +
-        "note = why you're here (shown to other editors). Re-opening the SAME path reuses the shared document: one rev space for everyone — " +
-        "the response lists peers (who's here, notes) and recent edits. " +
-        "Returns session_id, rev, total_lines, encoding, crlf, outline (sections), code_outline (top-50 symbols for code files ≤5k lines), todo_count, folded preview.";
+        "Open a file as an edit session: rev, outline, other editors here. Rarely needed: the other tools take path directly.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "path":{"type":"string","description":"absolute file path"},
-          "encoding":{"type":"string","description":"force: cp1251 | utf-16le | utf-16be (non-UTF-8 files); default: autodetect"},
-          "note":{"type":"string","description":"why you're editing (presence annotation for peers)"},
-          "attention":{"type":"boolean","description":"#5 opt-in: track seen ranges (show/find/goto) — edits to unseen lines get a blind warning"}
+          "path":{"type":"string"},
+          "encoding":{"type":"string","description":"cp1251|utf-16le|utf-16be for non-UTF-8 files"},
+          "note":{"type":"string","description":"why you are here; shown to other editors"},
+          "attention":{"type":"boolean","description":"track seen ranges"}
         },"required":["path"]}
         """;
 

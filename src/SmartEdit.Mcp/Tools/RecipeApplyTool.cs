@@ -4,19 +4,17 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class RecipeApplyTool : ToolBase {
+sealed class RecipeApplyTool : ByNameTool {
     public override string Name => "recipe_apply";
     public override string Description =>
-        "#8: replay a recipe across 1..16 files atomically. Phase A locates EVERY step's anchor in EVERY file first; " +
-        "any divergence (not_found/ambiguous/stale) → precise report {file, step, reason}, NOTHING applied. " +
-        "Phase B applies per file (atomic edit_batch, RAM-staging — save(path) when happy, or save:true best-effort per file).";
+        "Replay a saved recipe across 1..16 files: every step's anchor is located in every file first; any miss applies nothing.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
           "name":{"type":"string"},
           "paths":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"string"}},
-          "params":{"type":"object","description":"{{placeholder}} → string value; must cover every placeholder"},
-          "dry_run":{"type":"boolean","description":"default false: locate + diffs only, nothing applied"},
-          "save":{"type":"boolean","description":"default false (RAM-staging); true = save each file best-effort after apply"}
+          "params":{"type":"object","description":"{{placeholder}}: value; must cover every placeholder"},
+          "dry_run":{"type":"boolean","description":"locate only; apply nothing"},
+          "save":{"type":"boolean","description":"save each file after applying"}
         },"required":["name","paths"]}
         """;
 

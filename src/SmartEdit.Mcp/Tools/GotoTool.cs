@@ -8,14 +8,13 @@ namespace SmartEdit.Mcp.Tools;
 sealed class GotoTool : ToolBase {
     public override string Name => "goto";
     public override string Description =>
-        "Find code symbols by name (substring, case-insensitive): classes/methods/fields/tags with exact line numbers " +
-        "(same numbering as show/replace_lines; feeds find-breadcrumbs). Warm the symbols cache first use per rev. " +
-        "Returns up to 50 matches sorted by line.";
+        "Find code symbols by name (substring, case-insensitive): classes, methods, fields, tags with line numbers.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "name":{"type":"string","description":"symbol name substring"},
-          "docs_only":{"type":"boolean","description":"default false"}
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "name":{"type":"string"},
+          "docs_only":{"type":"boolean"}
         },"required":["name"]}
         """;
 

@@ -16,21 +16,17 @@ namespace SmartEdit.Mcp.Tools;
 sealed class ReplaceContentTool : ToolBase {
     public override string Name => "replace_content";
     public override string Description =>
-        "Replace an EXACT text snippet — no line numbers needed (the find→show→replace loop, minus the line math). " +
-        "The snippet must occur EXACTLY ONCE: 0 matches → kind=not_found (copy it exactly from a fresh show/find — whitespace matters); " +
-        ">1 → kind=ambiguous_match listing the matching lines (extend the snippet with surrounding lines to make it unique). " +
-        "Multiline snippets and partial-line matches are supported (surrounding text on the first/last line is preserved). " +
-        "Optional start_line/end_line narrow the search scope — the boilerplate antidote: the snippet must be unique WITHIN the bounds. " +
-        "replace='' deletes the snippet. Same rev/dry_run contract as replace_lines; diagnostics returned as usual.";
+        "Replace an EXACT text snippet, no line numbers. It must be unique in the file: 0 hits = not_found, 2+ = ambiguous_match (widen the snippet or set start_line/end_line). replace='' deletes the snippet.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"file path (open-by-path: skip open entirely)"},
-          "find":{"type":"string","description":"exact text to replace (multiline OK; must be unique in the file)"},
-          "replace":{"type":"string","description":"replacement text ('' = delete the snippet)"},
-          "expected_rev":{"type":"integer","description":"optional: omit = the last rev you observed (server tracks it)"},
-          "start_line":{"type":"integer","description":"optional: scan from this line (1-based) — narrows uniqueness scope"},
-          "end_line":{"type":"integer","description":"optional: scan up to this line inclusive"},
-          "dry_run":{"type":"boolean","description":"default false"}
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "find":{"type":"string","description":"exact current text; may span lines"},
+          "replace":{"type":"string"},
+          "start_line":{"type":"integer","description":"scan from this line"},
+          "end_line":{"type":"integer","description":"scan up to this line"},
+          "expected_rev":{"type":"integer"},
+          "dry_run":{"type":"boolean"}
         },"required":["find","replace"]}
         """;
 
@@ -61,6 +57,17 @@ sealed class ReplaceContentTool : ToolBase {
                         hits.Add((i, i, pos, pos + fl[0].Length)); // consumed = позиция конца сниппета в строке
                         pos += fl[0].Length;
                     }
+                } else if (fl[^1].Length == 0) {
+                    // v0.13.8: the snippet ends with a line break. Its last line is a whole line and the match runs to
+                    // the end of it; the next line is not part of the match (it may not exist at all).
+                    if (!line.EndsWith(fl[0], StringComparison.Ordinal)) continue;
+                    int last = i + fl.Length - 2;
+                    if (last > lim) continue;
+                    bool ok = true;
+                    for (int m = 1; m < fl.Length - 2 && ok; m++)
+                        if (s.GetLineText(i + m) != fl[m]) ok = false;
+                    if (ok && last > i && s.GetLineText(last) != fl[^2]) ok = false;
+                    if (ok) hits.Add((i, last, line.Length - fl[0].Length, -1)); // -1: the match consumed the line break
                 } else {
                     // первая строка сниппета кончается концом строки i; средние — точные строки; последняя — префикс строки i+k
                     if (!line.EndsWith(fl[0], StringComparison.Ordinal)) continue;
@@ -81,13 +88,19 @@ sealed class ReplaceContentTool : ToolBase {
                     $"snippet occurs {hits.Count} times: lines {string.Join(", ", hits.Take(10).Select(h => h.Start))} — " +
                     "extend it with surrounding lines, or narrow the scope with start_line/end_line");
             var (start, end, prefix, consumed) = hits[0];
-            string expectOld = string.Join("\n", Enumerable.Range(start, end - start + 1).Select(s.GetLineText));
+            int tailLine = end;
+            string tail;
+            if (consumed < 0) {
+                // v0.13.8: the match ended with a line break; only a replacement without one joins the next line
+                tail = rl[^1].Length > 0 && end < s.TotalLines ? s.GetLineText(++tailLine) : "";
+            } else tail = s.GetLineText(end)[consumed..];
+            string expectOld = string.Join("\n", Enumerable.Range(start, tailLine - start + 1).Select(s.GetLineText));
+            if (tailLine > start && s.GetLineText(tailLine).Length == 0) expectOld += "\n"; // a blank last line must survive the anchor round trip
             // новый текст диапазона: префикс + замена + хвост последней строки
             var sb = new StringBuilder().Append(s.GetLineText(start), 0, prefix).Append(rl[0]);
             for (int m = 1; m < rl.Length; m++) sb.Append('\n').Append(rl[m]);
-            string lastLine = s.GetLineText(end);
-            sb.Append(lastLine, consumed, lastLine.Length - consumed);
-            return s.ReplaceLines(start, end, sb.ToString(), expectedRev, dryRun, expectOld, att.Id);
+            sb.Append(tail);
+            return s.ReplaceLines(start, tailLine, sb.ToString(), expectedRev, dryRun, expectOld, att.Id);
         });
         att.LastSeenRev = outcome.Rev; // v0.9: ответ доставил состояние
         return Json(new MutationResult {

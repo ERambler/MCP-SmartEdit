@@ -100,7 +100,7 @@ public static class Smoke {
             Check("init: version в ответе", initRaw.Contains(Rpc.McpProtocolHandler.ServerVersion), initRaw[..Math.Min(80, initRaw.Length)]);
             var list = await Call("tools/list");
             var toolsRaw = list.ToString();
-            Check("tools/list: 21 инструмент (6 скрыты #22/#38)", toolsRaw.Split("\"name\"").Length - 1 >= 21, toolsRaw[..Math.Min(60, toolsRaw.Length)]);
+            Check("tools/list: 14 listed tools (v0.13.8: 6 deprecated + 7 by-name are not listed)", toolsRaw.Split("\"name\"").Length - 1 >= 14, toolsRaw[..Math.Min(60, toolsRaw.Length)]);
             Check("init: id коррелирует", init.GetProperty("id").GetInt32() == 1);
             var bogus = await Call("no/such/method");
             Check("unknown method → JSON-RPC error", IsErr(bogus));

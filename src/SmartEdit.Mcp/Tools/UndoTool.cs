@@ -8,16 +8,14 @@ namespace SmartEdit.Mcp.Tools;
 sealed class UndoTool : ToolBase {
     public override string Name => "undo";
     public override string Description =>
-        "Undo the last n (default 1, max 20) undoable edits as a COMPENSATING mutation: new rev, recorded in history, safe with peers " +
-        "(locations are re-found by content — peers' unrelated edits don't block). undo after undo naturally redoes. " +
-        "kind=undo_conflict (nothing applied, all problems listed) if the exact text is gone or appears twice; " +
-        "kind=nothing_to_undo when history has no invertible edits (edits over 200 lines per side are not invertible). dry_run → diffs only.";
+        "Undo the last n edits as a new rev (undo after undo = redo). undo_conflict if the original text is gone or no longer unique.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
-          "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
-          "n":{"type":"integer","description":"how many last edits to undo, default 1, max 20"},
-          "expected_rev":{"type":"integer","description":"optional: omit = the last rev you observed (server tracks it)"},
-          "dry_run":{"type":"boolean","description":"default false"}
+          "session_id":{"type":"string"},
+          "path":{"type":"string"},
+          "n":{"type":"integer","description":"default 1, max 20"},
+          "expected_rev":{"type":"integer"},
+          "dry_run":{"type":"boolean"}
         },"required":[]}
         """;
 

@@ -97,6 +97,7 @@ and auto-recovery if a peer raced you.
 - **Responses are plain UTF-8** (v0.13.7): copy snippets from `show` as they are. Insertions above 12 lines come back as
   `[+N lines omitted]` (you just wrote them; `show` to verify). A misspelled argument is an error with a hint
   (`did you mean 'text'?`), never a silent no-op
+- **The tool list is short on purpose** (v0.13.8): descriptions are one-liners, `help()` has the details. `open`, `check`, `file_info`, `log` and `recipe_save`/`recipe_apply`/`recipe_list` are not in the tool list but answer by name (supported, not deprecated)
 - Multi-agent: stale errors name the offender; `save` → `peers_dirty` while others are mid-flight; idle attachments auto-detach after 30 min
 - **Locks (v0.8.2)**: clean sessions NEVER hold files between tool calls — git/scripts/formatters can write freely; a DIRTY session holds its file until save/close (protection). External change while released → next call starts fresh (rev=0); deletion → `disk_conflict`
 - **Path-first (v0.9)**: every session tool takes `path` directly — `open` is never a prerequisite.

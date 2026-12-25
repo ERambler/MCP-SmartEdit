@@ -3,9 +3,10 @@ using SmartEdit.Mcp.Rpc;
 
 namespace SmartEdit.Mcp.Tools;
 
-sealed class RecipeListTool : ToolBase {
+sealed class RecipeListTool : ByNameTool {
     public override string Name => "recipe_list";
-    public override string Description => "#8: list saved recipes (name, description, steps).";
+    public override string Description =>
+        "List saved recipes.";
     public override string InputSchemaJson => """{"type":"object","properties":{},"required":[]}""";
     public override Task<string> ExecuteAsync(JsonElement args, CancellationToken ct) {
         var list = Recipes.List();
