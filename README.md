@@ -2,7 +2,15 @@
 
 **A safety-first text editor for LLM coding agents.** A zero-dependency [Model Context Protocol](https://modelcontextprotocol.io) stdio server: a **token-budgeted project map** (learn an architecture in one call), edits by **line number** (no byte-exact `old_string` to drift), **syntax-gated saves** (broken code never hits the disk), atomic multi-edit and multi-file transactions, undo, multi-agent collaboration — all with **range reads and diff responses**, so you never pay the whole file in tokens. Works with any MCP client: **ZCode, Claude Desktop, Cursor, Windsurf, Cline**, anything that speaks stdio MCP.
 
-> **For big files, not for everything.** Each turn with this server connected costs about 1.7k tokens for its tool list, against roughly 240 for the built-in Read and Edit. Measured on the same edits: one edit in a 1,040-line file costs 18.7k tokens with Read + Edit and 6.4k with SmartEdit; in a 50-line file it is 0.7k against about 3.7k. Below roughly 300 lines use the built-in Edit; above it, use SmartEdit. Details in [Token economy](#token-economy--the-honest-version).
+> **For big files, not for everything.** Each turn with this server connected costs about 1.7k tokens for its tool list, against roughly 240 for the built-in Read and Edit. Measured on the same edits (tool data only, tokens):
+>
+> | Task | Built-in Read/Edit | SmartEdit |
+> |---|---|---|
+> | One edit in a 1,040-line file | 18,738 | 6,442 |
+> | Five edits in the same file | 18,778 | 11,046 |
+> | One edit in a 50-line file | 739 | about 3,700 |
+>
+> The break-even follows from these numbers: a whole-file read costs about 18 tokens per line (C#), and each SmartEdit turn costs about 1.5k more than a built-in one. One edit pays off from roughly 230-330 lines, a series of five from about 700. Details in [Token economy](#token-economy--the-honest-version).
 
 [![Version](https://img.shields.io/badge/version-v0.13.8-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
 [![CI](https://img.shields.io/badge/CI-build%2Bsmoke-green)](https://github.com/ERambler/MCP-SmartEdit/actions/workflows/ci.yml)
