@@ -51,7 +51,7 @@ sealed class FileInfoTool : ToolBase {
             Hidden = (fi.Attributes & FileAttributes.Hidden) != 0,
             IsCode = SymbolDispatcher.IsCode(path),
             IsUtf8 = isUtf8,
-        }, RpcJson.Default.FileInfoResult));
+        }, RpcJson.Wire.FileInfoResult));
     }
 }
 

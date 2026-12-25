@@ -121,7 +121,7 @@ sealed class TransactionTool : HiddenTool {
                     }
                 return Json(new TransactionResult { DryRun = dryRun, SaveRequested = save, Applied = files.Sum(f => f.Applied), Files = files,
                     UnsavedFiles = dryRun ? 0 : files.Count(f => f.SavedOk != true) // v0.9.3: сохрани каждый
-                }, RpcJson.Default.TransactionResult);
+                }, RpcJson.Wire.TransactionResult);
             }
             finally {
                 for (int i = ordered.Count - 1; i >= 0; i--) ordered[i].Gate.Release();

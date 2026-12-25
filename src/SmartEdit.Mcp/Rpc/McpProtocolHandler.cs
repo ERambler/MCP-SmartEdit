@@ -7,7 +7,7 @@ namespace SmartEdit.Mcp.Rpc;
 
 /// <summary>Диспетчер MCP-методов: initialize, ping, tools/list, tools/call.</summary>
 public sealed class McpProtocolHandler(ToolRegistry tools) {
-    public const string ServerVersion = "0.13.6";
+    public const string ServerVersion = "0.13.7";
     public const string ProtocolVersion = "2025-06-18";
 
     /// <summary>
@@ -21,11 +21,11 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
     public async Task<(JsonElement? Result, RpcError? Error)> HandleAsync(RpcRequest req) {
         switch (req.Method) {
             case "initialize":
-                return (Elem(Initialize(req), RpcJson.Default.InitializeResult), null);
+                return (Elem(Initialize(req), RpcJson.Wire.InitializeResult), null);
             case "ping":
-                return (Elem(new EmptyResult(), RpcJson.Default.EmptyResult), null);
+                return (Elem(new EmptyResult(), RpcJson.Wire.EmptyResult), null);
             case "tools/list":
-                return (Elem(tools.ListTools(), RpcJson.Default.ToolsListResult), null);
+                return (Elem(tools.ListTools(), RpcJson.Wire.ToolsListResult), null);
             case "tools/call":
                 return await CallToolAsync(req);
             default:
@@ -76,7 +76,7 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
         try {
             string text = await tools.CallAsync(name, args, CancellationToken.None);
             if (TelemetryEnabled) Log.Info($"tool {name}{ArgsBrief(args)} → ok за {sw.Elapsed.TotalMilliseconds:0}мс");
-            return (Elem(WithFirstCallHint(ToolResult(text, isError: false), name), RpcJson.Default.CallToolResult), null);
+            return (Elem(WithFirstCallHint(ToolResult(text, isError: false), name), RpcJson.Wire.CallToolResult), null);
         }
         catch (ToolException tex) {
             // ошибка инструмента = result с isError=true (спека MCP); текст — МАШИННЫЙ JSON
@@ -89,13 +89,13 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
                     Retry = tex.RetryStrategy is null ? null : new RetryDto { Strategy = tex.RetryStrategy, Start = tex.RetryStart, End = tex.RetryEnd },
                     ServerVersion = ServerVersion, // v0.9.3: версия в каждой ошибке
                 },
-                RpcJson.Default.ToolErrorPayload), isError: true), RpcJson.Default.CallToolResult), null);
+                RpcJson.Wire.ToolErrorPayload), isError: true), RpcJson.Wire.CallToolResult), null);
         }
         catch (Exception ex) {
             Log.Error($"tool {name}{ArgsBrief(args)} → ошибка: {ex.Message}");
             return (Elem(ToolResult(JsonSerializer.Serialize(
                 new ToolErrorPayload { Kind = "error", Message = ex.Message, ServerVersion = ServerVersion },
-                RpcJson.Default.ToolErrorPayload), isError: true), RpcJson.Default.CallToolResult), null);
+                RpcJson.Wire.ToolErrorPayload), isError: true), RpcJson.Wire.CallToolResult), null);
         }
     }
 
@@ -112,7 +112,7 @@ public sealed class McpProtocolHandler(ToolRegistry tools) {
     }
 
     static CallToolResult ToolResult(string text, bool isError) => new() {
-        Content = [new TextContentDto { Text = text }],
+        Content = [new TextContentDto { Text = JsonText.WithEmoji(text) }], // v0.13.7: every tool answer passes here
         IsError = isError,
     };
 

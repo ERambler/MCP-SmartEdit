@@ -50,7 +50,7 @@ sealed class GotoTool : ToolBase {
         return Json(new GotoResult {
             Language = result.Language, Symbols = [.. shown],
             Truncated = hits.Count > 50,
-        }, RpcJson.Default.GotoResult);
+        }, RpcJson.Wire.GotoResult);
     }
 }
 

@@ -1,4 +1,14 @@
 # Changelog
+## v0.13.7 (2026-12-25)
+
+Quieter answers. A day of field use on a Russian-commented C#/XAML project produced a list of pains; this release takes the four that cost the most and break nothing.
+
+- **Text leaves the server as UTF-8, not as `\uXXXX` escapes.** Tool results are JSON inside JSON, so the agent read every non-ASCII character as a six-character escape (and `<`, `>`, `&`, `+` too). Same payloads, measured with a public tokenizer as a proxy: a 39-line `show` 2162 → 1068 tokens, a `find` with context 1684 → 586, a one-line edit 1591 → 350. Characters outside the BMP (emoji) are put back as text as well. Control characters (CR/LF/TAB/ESC) stay escaped: one response is still one line.
+- **Big insertions are no longer echoed back.** The agent has just written that text; a 150-line insert used to answer with the whole thing again. Now: up to 12 added lines = full diff, beyond that the first and the last 5 lines plus `[+N lines omitted]`. Removed lines are always shown in full; diff rows longer than 240 characters are cut.
+- **`show` clamps `end` to the last line** instead of failing (`end 660 > total lines 657`); the response carries `eof:true` and the clamped `end`. An empty file answers with empty text. `start` past the end is a structured `invalid_range`; mutations keep the strict range check.
+- **An empty insert is an error, not a "success".** `insert_after` with empty text used to bump the rev, mark the document dirty and write a shadow anyway.
+- **Unknown arguments get an answer, not silence.** `insert_after(new_text=…)` answered "nothing to insert" with `isError:false` because its parameter is called `text`. Now: `invalid_args`, `unknown argument 'new_text' for insert_after (did you mean 'text'?) (takes: …)`. Names starting with `_` belong to the protocol envelope and are ignored.
+- Locks (+19, total **351**), smoke 67 → **70**.
 
 ## v0.13.6 (2026-12-24)
 

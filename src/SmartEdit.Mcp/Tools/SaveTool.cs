@@ -33,7 +33,7 @@ sealed class SaveTool : ToolBase {
             GateErrors = (outcome.GateNew ?? []).Select(d => new GateErrorDto {
                 Kind = d.Kind, Token = d.Token, Row = d.Row, Col = d.Col, Fragment = d.Fragment,
             }).ToArray(),
-        }, RpcJson.Default.SaveResult);
+        }, RpcJson.Wire.SaveResult);
     }
 }
 

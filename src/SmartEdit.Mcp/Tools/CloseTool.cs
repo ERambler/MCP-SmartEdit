@@ -32,7 +32,7 @@ sealed class CloseTool : ToolBase {
             Closed = true, Dirty = wasDirty,
             // dirty+discard последним закрывающим оставил shadow — несохранённое можно вернуть копированием поверх
             Shadow = shadow,
-        }, RpcJson.Default.CloseResult);
+        }, RpcJson.Wire.CloseResult);
     }
 }
 

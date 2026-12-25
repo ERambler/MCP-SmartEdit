@@ -54,7 +54,7 @@ and auto-recovery if a peer raced you.
 ## Workflow
 
 1. Orient: `tree(path)` — skeleton + inheritance + anchors (Lifecycle step 0)
-2. Read what you'll touch: `show(path, start..end)` / `find(path, regex, context=2)` / `goto(path, name)` — path directly, no open (v0.9)
+2. Read what you'll touch: `show(path, start..end)` / `find(path, regex, context=2)` / `goto(path, name)` — path directly, no open (v0.9); `end` past the last line is clamped (`eof:true`), no need to count first
 3. One edit: `replace_lines(path, start, end, new_text, expect_old?)`;
    have the EXACT text instead? `replace_content(path, find, replace)` — no line numbers, must be unique;
    boilerplate not unique? bound the scope with `start_line/end_line` (v0.9.3);
@@ -94,6 +94,9 @@ and auto-recovery if a peer raced you.
   text of the range + `retry_hint` (show it, then re-apply). Pass `retry_on_stale:false` for the plain error
 - Errors are JSON: `{"kind":"stale_rev|stale_conflict|anchor_mismatch|invalid_range|batch_overlap|too_large|…","current_rev":N}` — branch on `kind`
 - Empty file: `replace_lines(1, 0, text)` inserts the first lines (same `end=start-1` convention as batch)
+- **Responses are plain UTF-8** (v0.13.7): copy snippets from `show` as they are. Insertions above 12 lines come back as
+  `[+N lines omitted]` (you just wrote them; `show` to verify). A misspelled argument is an error with a hint
+  (`did you mean 'text'?`), never a silent no-op
 - Multi-agent: stale errors name the offender; `save` → `peers_dirty` while others are mid-flight; idle attachments auto-detach after 30 min
 - **Locks (v0.8.2)**: clean sessions NEVER hold files between tool calls — git/scripts/formatters can write freely; a DIRTY session holds its file until save/close (protection). External change while released → next call starts fresh (rev=0); deletion → `disk_conflict`
 - **Path-first (v0.9)**: every session tool takes `path` directly — `open` is never a prerequisite.

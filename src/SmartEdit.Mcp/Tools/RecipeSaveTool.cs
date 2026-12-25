@@ -31,7 +31,7 @@ sealed class RecipeSaveTool : ToolBase {
             Name = r.Name, Steps = r.Steps.Count,
             Placeholders = [.. Recipes.CollectPlaceholders(r.Steps).OrderBy(x => x)],
             Path = Path.Combine(Recipes.Dir, r.Name + ".json"),
-        }, RpcJson.Default.RecipeSaveResult));
+        }, RpcJson.Wire.RecipeSaveResult));
     }
 }
 

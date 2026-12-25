@@ -37,7 +37,7 @@ sealed class ConvertTool : HiddenTool {
             }
             : EncodingDetect.CanonicalName(fromArg);
         if (from == to) return Task.FromResult(Json(
-            new ConvertResult { Path = path, From = from, To = to, Bytes = new FileInfo(path).Length }, RpcJson.Default.ConvertResult));
+            new ConvertResult { Path = path, From = from, To = to, Bytes = new FileInfo(path).Length }, RpcJson.Wire.ConvertResult));
 
         var (utf8, canonicalFrom) = EncodingDetect.LoadAsUtf8(path, from);
         var enc = EncodingDetect.OutputEncoding(to);
@@ -48,7 +48,7 @@ sealed class ConvertTool : HiddenTool {
         try { File.Copy(path, path + ".smartedit-bak", overwrite: true); } catch (IOException) { }
         File.Move(temp, path, overwrite: true);
         return Task.FromResult(Json(
-            new ConvertResult { Path = path, From = canonicalFrom, To = to, Bytes = outBytes.LongLength }, RpcJson.Default.ConvertResult));
+            new ConvertResult { Path = path, From = canonicalFrom, To = to, Bytes = outBytes.LongLength }, RpcJson.Wire.ConvertResult));
     }
 }
 

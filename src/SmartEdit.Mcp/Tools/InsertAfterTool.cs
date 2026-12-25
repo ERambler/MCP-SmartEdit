@@ -22,7 +22,10 @@ sealed class InsertAfterTool : ToolBase {
         var att = Sessions.Resolve(args.GetNullableString("session_id"), args.GetNullableString("path"));
         var s = att.Doc;
         int line = args.GetRequiredInt("line");
-        string text = args.GetString("text");
+        if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty("text", out var t) || t.ValueKind != JsonValueKind.String)
+            throw new ToolException(ToolException.InvalidArgs,
+                "missing required argument 'text' (insert_after takes: path|session_id, line, text, expected_rev?, dry_run?)");
+        string text = t.GetString()!;
         int expectedRev = args.GetInt("expected_rev", att.LastSeenRev); // v0.9: omit = последний увиденный rev
         bool dryRun = args.GetBool("dry_run");
         var outcome = await LockedAsync(s, () => s.InsertAfter(line, text, expectedRev, dryRun, att.Id));
@@ -32,6 +35,6 @@ sealed class InsertAfterTool : ToolBase {
             Brackets = outcome.Brackets?.ToArray(),
             Unsaved = s.Dirty, // v0.9.3: применено в RAM, НЕ сохранено — не забудь save(path)
             Blind = outcome.Blind, // #5
-        }, RpcJson.Default.MutationResult);
+        }, RpcJson.Wire.MutationResult);
     }
 }

@@ -50,6 +50,6 @@ sealed class ReplaceLinesTool : ToolBase {
             Diagnostics = outcome.Diags?.Select(d => new DiagDto { Line = d.Line, Code = d.Code, Message = d.Message }).ToArray(),
             Unsaved = s.Dirty, // v0.9.3: применено в RAM, НЕ сохранено — не забудь save(path)
             Blind = outcome.Blind, // #5: правка вслепую (только при open(attention:true))
-        }, RpcJson.Default.MutationResult);
+        }, RpcJson.Wire.MutationResult);
     }
 }

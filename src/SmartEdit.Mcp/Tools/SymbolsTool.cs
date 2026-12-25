@@ -26,7 +26,7 @@ sealed class SymbolsTool : HiddenTool {
             Usings = result.Usings.ToArray(),
             Warnings = result.Warnings.ToArray(),
             Symbols = ToDto(result.Roots),
-        }, RpcJson.Default.SymbolsResult);
+        }, RpcJson.Wire.SymbolsResult);
     }
 
     static SymbolDto[] ToDto(List<Core.SymbolScan.Symbol> symbols)

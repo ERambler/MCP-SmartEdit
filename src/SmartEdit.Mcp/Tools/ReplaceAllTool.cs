@@ -36,7 +36,7 @@ sealed class ReplaceAllTool : ToolBase {
             Rev = outcome.Rev, TotalLines = outcome.TotalLines, Occurrences = outcome.Occurrences,
             Lines = outcome.Lines.ToArray(), DryRun = outcome.DryRun, Brackets = outcome.Brackets?.ToArray(),
             Unsaved = s.Dirty, // v0.9.3
-        }, RpcJson.Default.ReplaceAllResult);
+        }, RpcJson.Wire.ReplaceAllResult);
     }
 }
 

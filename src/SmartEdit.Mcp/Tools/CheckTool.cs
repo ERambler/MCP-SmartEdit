@@ -22,7 +22,7 @@ sealed class CheckTool : ToolBase {
         int start = args.GetInt("start", 0);
         int end = args.GetInt("end", 0);
         var problems = await LockedAsync(s, () => s.CheckBrackets(start, end));
-        return Json(new CheckResult { Problems = problems.ToArray() }, RpcJson.Default.CheckResult);
+        return Json(new CheckResult { Problems = problems.ToArray() }, RpcJson.Wire.CheckResult);
     }
 }
 

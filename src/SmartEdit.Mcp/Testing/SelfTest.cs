@@ -58,6 +58,8 @@ public static class SelfTest {
         V100Gate.Run(dir);
         V135ManagedGate.Run(dir);
         V136SessionBudget.Run(dir);
+        V137Quiet.Run(dir);
+        await V137Quiet.ProtocolAsync(dir);
         V110Attention.Run(dir);
         V111Recipes.Run(dir);
         V112Incident.Run(dir);
@@ -164,7 +166,10 @@ public static class SelfTest {
         File.WriteAllText(p, "");
         var s = EditSession.Open(p, null);
         SelfTest.Check(s.TotalLines == 0, "empty: 0 строк");
-        CheckThrows<ArgumentException>(() => s.Show(1, 1, 100), "empty: show вне диапазона");
+        // v0.13.7: a read past the end no longer throws. An empty file answers with empty text; start past the end is invalid_range
+        var (emptyText, _) = s.Show(1, 1, 100);
+        SelfTest.Check(emptyText == "", "empty: show past the end = empty text, no error");
+        SelfTest.CheckThrows<ToolException>(() => s.Show(2, 2, 100), "empty: show with start past the end = invalid_range", ToolException.InvalidRange);
         s.InsertAfter(0, "x", 0, false);
         s.Save(false, "utf8", false);
         SelfTest.Check(File.ReadAllText(p) == "x\n", "empty: вставка в пустой файл");
@@ -2259,5 +2264,89 @@ static class V136SessionBudget {
         foreach (var id in ids) Sessions.Detach(id, false);
         SelfTest.Check(!Sessions.Map.Values.Any(a => a.Doc.Path == System.IO.Path.GetFullPath(p)),
             "sessions: все подключения отсоединены, документ погашен");
+    }
+}
+
+/// <summary>
+/// v0.13.7: quieter answers. Locks for the field report: UTF-8 instead of \uXXXX on the wire, compact diffs,
+/// show clamping end, an empty insert that no longer mutates, unknown arguments answered with a hint.
+/// </summary>
+static class V137Quiet {
+    public static void Run(string dir) {
+        // 1) wire encoder: non-ASCII as is, control characters still escaped
+        string json = JsonSerializer.Serialize(new MutationResult { Diff = "Привёт <a> & 'q' + — … ─\n\t\u001b😀" },
+            RpcJson.Wire.MutationResult);
+        json = Rpc.JsonText.WithEmoji(json); // what every tool answer goes through (McpProtocolHandler.ToolResult)
+        SelfTest.Check(json.Contains("Привёт <a> & 'q' + — … ─", StringComparison.Ordinal) && json.Contains("😀")
+            && !json.Contains("\\u04", StringComparison.Ordinal) && json.Contains("\\n\\t\\u001B", StringComparison.Ordinal),
+            "v0.13.7: tool text = raw UTF-8 incl. non-BMP, control characters escaped");
+        SelfTest.Check(Rpc.JsonText.WithEmoji("""{"t":"x \\uD83D\\uDE00 \uD83D\uDE00"}""") == """{"t":"x \\uD83D\\uDE00 😀"}""",
+            "v0.13.7: literal surrogate text is left alone, a real escape pair becomes text");
+        SelfTest.Check(JsonSerializer.Serialize("a\"b\\c", RpcJson.Wire.String) == "\"a\\\"b\\\\c\"", "v0.13.7: quotes and backslashes are still escaped");
+        string legacy = JsonSerializer.Serialize("Привёт", RpcJson.Default.String);
+        SelfTest.Check(legacy.Contains("\\u041F") && !legacy.Contains('П'), "v0.13.7: Default context is unchanged");
+
+        // 2) compact diff
+        string[] big = [.. Enumerable.Range(1, 30).Select(i => $"line {i}")];
+        string d30 = Differ.Unified([], [], big, [], 1);
+        SelfTest.Check(d30.Contains("+line 1\n") && d30.Contains("+line 30\n") && !d30.Contains("+line 15\n")
+            && d30.Contains("[+20 lines omitted"), "v0.13.7: large insert = edges + counter, no echo");
+        string d12 = Differ.Unified([], [], big[..12], [], 1);
+        SelfTest.Check(Enumerable.Range(1, 12).All(i => d12.Contains($"+line {i}\n")) && !d12.Contains("omitted"),
+            "v0.13.7: insert up to 12 lines = full diff");
+        string dDel = Differ.Unified([], big, [], [], 1);
+        SelfTest.Check(Enumerable.Range(1, 30).All(i => dDel.Contains($"-line {i}\n")), "v0.13.7: removals are shown in full");
+        string dLong = Differ.Unified([], [], [new string('x', 1000)], [], 1);
+        SelfTest.Check(dLong.Split('\n').Max(l => l.Length) <= 242, "v0.13.7: a long diff row is cut");
+
+        // 3) show clamps end
+        string p = Path.Combine(dir, "quiet.txt");
+        File.WriteAllText(p, "one\ntwo\nthree\n", new UTF8Encoding(false));
+        var s = EditSession.Open(p, null);
+        var (text, truncated) = s.Show(1, 500, 20_000);
+        SelfTest.Check(!truncated && text.Contains("3|three") && text.Split('\n').Length == 4, "v0.13.7: show(end past the end) reads to the last line");
+        SelfTest.CheckThrows<ToolException>(() => s.Show(9, 12, 20_000), "v0.13.7: show(start past the end) = invalid_range", ToolException.InvalidRange);
+
+        // 4) empty insert: an error, nothing changes
+        int rev = s.Rev;
+        SelfTest.CheckThrows<ToolException>(() => s.InsertAfter(1, "", rev, false, "me"), "v0.13.7: empty insert = invalid_args", ToolException.InvalidArgs);
+        SelfTest.Check(s.Rev == rev && !s.Dirty && s.GetLineText(2) == "two", "v0.13.7: empty insert leaves rev and the document alone");
+        s.Dispose();
+
+        // 5) unknown argument: an error with a hint
+        var tools = new ToolRegistry();
+        tools.RegisterAllTools();
+        var tex = Call2(tools, "insert_after", """{"path":"nowhere","line":1,"new_text":"x"}""");
+        SelfTest.Check(tex is { Kind: ToolException.InvalidArgs } && tex.Message.Contains("unknown argument 'new_text'")
+            && tex.Message.Contains("did you mean 'text'?"), $"v0.13.7: unknown argument = invalid_args with a hint ({tex?.Message})");
+        tex = Call2(tools, "show", """{"path":"nowhere","start":1,"end":2,"_meta":{"progressToken":1}}""");
+        SelfTest.Check(tex is null || tex.Kind != ToolException.InvalidArgs || !tex.Message.Contains("unknown argument"),
+            "v0.13.7: names starting with '_' are the protocol envelope, not arguments");
+    }
+
+    static ToolException? Call2(ToolRegistry tools, string name, string args) {
+        try {
+            tools.CallAsync(name, JsonDocument.Parse(args).RootElement.Clone(), CancellationToken.None).GetAwaiter().GetResult();
+            return null;
+        }
+        catch (ToolException e) { return e; }
+        catch (Exception) { return null; }
+    }
+
+    public static async Task ProtocolAsync(string dir) {
+        var tools = new ToolRegistry();
+        tools.RegisterAllTools();
+        var h = new McpProtocolHandler(tools);
+        string p = Path.Combine(dir, "quiet-proto.txt");
+        File.WriteAllText(p, "первая\nвторая\n", new UTF8Encoding(false));
+        var (res, err) = await h.HandleAsync(new RpcRequest {
+            Method = "tools/call", Id = JsonDocument.Parse("1").RootElement.Clone(),
+            Params = JsonDocument.Parse($"{{\"name\":\"show\",\"arguments\":{{\"path\":{JsonSerializer.Serialize(p, RpcJson.Default.String)},\"start\":1,\"end\":9000}}}}").RootElement.Clone(),
+        });
+        string text = SelfTest.PayloadText(res, err);
+        SelfTest.Check(text.Contains("1|первая") && text.Contains("2|вторая") && text.Contains("\"eof\":true") && text.Contains("\"end\":2"),
+            $"v0.13.7: show over tools/call = raw UTF-8 + eof:true ({text[..Math.Min(text.Length, 120)]})");
+        string wire = JsonSerializer.Serialize(new RpcResponse { Id = JsonDocument.Parse("2").RootElement.Clone(), Result = res }, RpcJson.Wire.RpcResponse);
+        SelfTest.Check(!wire.Contains('\n') && !wire.Contains('\r') && wire.Contains("первая"), "v0.13.7: the response on the wire is one line of UTF-8");
     }
 }

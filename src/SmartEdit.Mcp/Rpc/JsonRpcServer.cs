@@ -43,7 +43,7 @@ public sealed class JsonRpcServer(McpProtocolHandler handler) {
 
     async Task HandleLineAsync(string line) {
         RpcRequest? req = null;
-        try { req = JsonSerializer.Deserialize(line, RpcJson.Default.RpcRequest); }
+        try { req = JsonSerializer.Deserialize(line, RpcJson.Wire.RpcRequest); }
         catch (JsonException ex) {
             Log.Warn($"не парсится как JSON-RPC: {ex.Message}");
             // спека JSON-RPC 2.0: parse error — ответ -32700 с id:null (id в ответе обязателен)
@@ -90,7 +90,7 @@ public sealed class JsonRpcServer(McpProtocolHandler handler) {
 
     void Write(RpcResponse resp) {
         lock (_writeLock) {
-            Stdout.WriteLine(JsonSerializer.Serialize(resp, RpcJson.Default.RpcResponse));
+            Stdout.WriteLine(JsonSerializer.Serialize(resp, RpcJson.Wire.RpcResponse));
         }
     }
 }

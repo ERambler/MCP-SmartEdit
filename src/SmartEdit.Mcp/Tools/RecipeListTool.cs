@@ -15,7 +15,7 @@ sealed class RecipeListTool : ToolBase {
                 var ph = Recipes.CollectPlaceholders(loaded.Steps);
                 return new RecipeDto { Name = t.Item1, Description = t.Item2, Steps = t.Item3, Placeholders = [.. ph.OrderBy(x => x)] };
             })],
-        }, RpcJson.Default.RecipeListResult));
+        }, RpcJson.Wire.RecipeListResult));
     }
 }
 

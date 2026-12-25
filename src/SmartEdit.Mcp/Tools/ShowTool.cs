@@ -7,7 +7,8 @@ namespace SmartEdit.Mcp.Tools;
 sealed class ShowTool : ToolBase {
     public override string Name => "show";
     public override string Description =>
-        "Return numbered lines start..end (1-based, inclusive). Show a range right before editing it. max_chars caps the output (default 20000, max 200000).";
+        "Return numbered lines start..end (1-based, inclusive). Show a range right before editing it. max_chars caps the output (default 20000, max 200000). " +
+        "end past the last line is clamped (eof:true in the response) instead of failing.";
     public override string InputSchemaJson => """
         {"type":"object","properties":{
           "session_id":{"type":"string","description":"from a previous response; optional if path given"},"path":{"type":"string","description":"open-by-path: skip open entirely"},
@@ -31,10 +32,11 @@ sealed class ShowTool : ToolBase {
         });
         string[]? events = Presence.EventsSince(s, att); // компактные события, если отстал по rev
         return Json(new ShowResult {
-            Rev = s.Rev, TotalLines = s.TotalLines, Start = start, End = end, Text = text, Truncated = truncated,
+            Rev = s.Rev, TotalLines = s.TotalLines, Start = start, End = Math.Min(end, s.TotalLines), Text = text, Truncated = truncated,
+            Eof = end > s.TotalLines ? true : null, // v0.13.7: end was clamped to the last line
             Events = events,
             Unsaved = s.Dirty, // v0.9.3: есть несохранённые правки — save(path) перед git/тестами/bash
-        }, RpcJson.Default.ShowResult);
+        }, RpcJson.Wire.ShowResult);
     }
 }
 
@@ -45,6 +47,8 @@ public sealed class ShowResult {
     public int End { get; init; }
     public string Text { get; init; } = "";
     public bool Truncated { get; init; }
+    /// <summary>v0.13.7: the requested end was past the last line and got clamped.</summary>
+    public bool? Eof { get; init; }
     public string[]? Events { get; init; } // v0.4: чужие правки с твоего last_seen (null = не отставал)
     public bool Unsaved { get; init; }     // v0.9.3 (Claude): в документе есть НЕСОХРАНЁННЫЕ правки — save(path) перед внешними тулами (git/тесты/bash)
 }

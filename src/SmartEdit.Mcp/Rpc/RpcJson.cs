@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using SmartEdit.Mcp.Tools;
 
@@ -49,7 +51,19 @@ namespace SmartEdit.Mcp.Rpc;
 [JsonSerializable(typeof(Tools.SessionDto))]
 [JsonSerializable(typeof(Tools.PeerDto))]
 [JsonSerializable(typeof(Tools.SyncResult))]
-public sealed partial class RpcJson : JsonSerializerContext { }
+public sealed partial class RpcJson : JsonSerializerContext {
+    static RpcJson? _wire;
+
+    /// <summary>
+    /// v0.13.7: the same source-generated metadata with a relaxed encoder: text leaves the server as UTF-8.
+    /// The default encoder spells every non-ASCII character as \uXXXX (and &lt; &gt; &amp; ' + as well). Tool results are
+    /// JSON inside JSON, so the agent reads those escapes literally: 2-6x the tokens on non-English text.
+    /// CR/LF/TAB and the other control characters are still escaped by the writer: one response stays one line.
+    /// </summary>
+    public static RpcJson Wire => _wire ??= new(new JsonSerializerOptions(Default.Options) {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
+}
 
 public sealed class EmptyResult { }
 

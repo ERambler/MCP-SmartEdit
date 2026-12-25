@@ -77,7 +77,7 @@ sealed class RecipeApplyTool : ToolBase {
         return Json(new RecipeApplyResult {
             Name = name, DryRun = dryRun, Applied = files.Sum(f => f.Applied), Files = [.. files],
             UnsavedFiles = dryRun ? 0 : files.Count(f => f.Unsaved),
-        }, RpcJson.Default.RecipeApplyResult);
+        }, RpcJson.Wire.RecipeApplyResult);
     }
 }
 

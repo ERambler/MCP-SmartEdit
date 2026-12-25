@@ -375,7 +375,13 @@ public sealed class EditSession : IDisposable {
 
     public (string Text, bool Truncated) Show(int start, int end, int maxChars) {
         if (start < 1) throw new ArgumentException($"start must be >= 1 (got {start})");
-        if (end > TotalLines) throw new ArgumentException($"end {end} > total lines {TotalLines}");
+        // v0.13.7: a read past the last line is clamped instead of rejected (end 660 > total lines 657): reads are safe,
+        // mutations keep the strict range check. start past the end is still an error, just a structured one.
+        if (TotalLines == 0 && start == 1) return ("", false);
+        if (start > TotalLines)
+            throw new ToolException(ToolException.InvalidRange,
+                $"start {start} is past the end: the file has {TotalLines} line(s)", currentRev: Rev, totalLines: TotalLines);
+        end = Math.Min(end, TotalLines);
         if (start > end) throw new ArgumentException($"start {start} > end {end}");
         var sb = new StringBuilder();
         int budget = maxChars;
@@ -548,16 +554,18 @@ public sealed class EditSession : IDisposable {
                 currentRev: Rev, totalLines: TotalLines);
 
         var newLines = ParseLines(text);
+        // v0.13.7: an empty insert is an error, not a "success": it used to bump Rev, mark the document dirty
+        // and write a shadow anyway (a wrong argument name landed here silently: the parameter is called text)
+        if (newLines.Count == 0)
+            throw new ToolException(ToolException.InvalidArgs,
+                "text is empty: nothing inserted (insert_after takes: path|session_id, line, text, expected_rev?, dry_run?)",
+                currentRev: Rev, totalLines: TotalLines);
         string? blind = BlindSpot(actor, line, line); // #5: точка вставки
-        string diff;
-        if (newLines.Count == 0) diff = "(nothing to insert: empty text)";
-        else {
-            // before = строки [line-1..line]: якорная строка, ПОСЛЕ которой вставляем, обязана быть в контексте
-            // (раньше брали [line-2..line-1] — дифф показывал лишнюю строку выше и прятал якорь)
-            var before = Context(line - 1, 2);
-            var after = Context(line + 1, 2);
-            diff = Differ.Unified(before, [], newLines, after, line + 1);
-        }
+        // before = строки [line-1..line]: якорная строка, ПОСЛЕ которой вставляем, обязана быть в контексте
+        // (раньше брали [line-2..line-1] — дифф показывал лишнюю строку выше и прятал якорь)
+        var before = Context(line - 1, 2);
+        var after = Context(line + 1, 2);
+        string diff = Differ.Unified(before, [], newLines, after, line + 1);
         if (dryRun) return new MutationOutcome(Rev, TotalLines, diff, DryRun: true, Brackets: null, Blind: blind);
         Apply(line, 0, newLines);
         Rev++;

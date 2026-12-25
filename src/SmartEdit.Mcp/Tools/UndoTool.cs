@@ -33,6 +33,6 @@ sealed class UndoTool : ToolBase {
             Rev = outcome.Rev, TotalLines = outcome.TotalLines, Applied = outcome.Applied, DryRun = outcome.DryRun,
             Diffs = outcome.Diffs.ToArray(), Brackets = outcome.Brackets?.ToArray(),
             Unsaved = s.Dirty, // v0.9.3
-        }, RpcJson.Default.BatchResult);
+        }, RpcJson.Wire.BatchResult);
     }
 }

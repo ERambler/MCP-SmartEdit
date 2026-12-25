@@ -34,7 +34,7 @@ public static partial class Recipes {
         if (!NameRx.IsMatch(name)) throw new ToolException("invalid_name", $"recipe name must match {NameRx}");
         string p = Path.Combine(Dir, name + ".json");
         if (!File.Exists(p)) throw new ToolException("recipe_not_found", $"no recipe '{name}' — recipe_list() shows what exists");
-        return JsonSerializer.Deserialize<Recipe>(File.ReadAllText(p), RpcJson.Default.Recipe)
+        return JsonSerializer.Deserialize<Recipe>(File.ReadAllText(p), RpcJson.Wire.Recipe)
                ?? throw new ToolException("recipe_not_found", $"recipe '{name}' is corrupt (unparsable JSON)");
     }
 
@@ -47,14 +47,14 @@ public static partial class Recipes {
         }
         Directory.CreateDirectory(Dir);
         var r = new Recipe(name, description, DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm"), steps);
-        File.WriteAllText(Path.Combine(Dir, name + ".json"), JsonSerializer.Serialize(r, RpcJson.Default.Recipe));
+        File.WriteAllText(Path.Combine(Dir, name + ".json"), JsonSerializer.Serialize(r, RpcJson.Wire.Recipe));
         return r;
     }
 
     public static List<(string Name, string Description, int Steps)> List() {
         Directory.CreateDirectory(Dir);
         return [.. Directory.EnumerateFiles(Dir, "*.json").Select(f => {
-            try { var r = JsonSerializer.Deserialize<Recipe>(File.ReadAllText(f), RpcJson.Default.Recipe); return (r!.Name, r.Description, r.Steps.Count); }
+            try { var r = JsonSerializer.Deserialize<Recipe>(File.ReadAllText(f), RpcJson.Wire.Recipe); return (r!.Name, r.Description, r.Steps.Count); }
             catch { return (Path.GetFileNameWithoutExtension(f), "(corrupt)", 0); }
         }).OrderBy(t => t.Item1)];
     }

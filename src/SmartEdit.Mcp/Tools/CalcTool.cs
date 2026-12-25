@@ -17,7 +17,7 @@ sealed class CalcTool : HiddenTool {
         string expr = args.GetString("expression");
         if (expr == "") throw new ArgumentException("expression is required");
         string value = Calc.Evaluate(expr);
-        return Task.FromResult(Json(new CalcResult { Expr = expr, Value = value }, RpcJson.Default.CalcResult));
+        return Task.FromResult(Json(new CalcResult { Expr = expr, Value = value }, RpcJson.Wire.CalcResult));
     }
 }
 

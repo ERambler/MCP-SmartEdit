@@ -47,7 +47,7 @@ sealed class TreeTool : ToolBase {
                 Deep = true,
                 Map = map.Text,               // карта сама и есть перепись — groups не сериализуется (#25)
                 Groups = null,
-            }, RpcJson.Default.TreeResult);
+            }, RpcJson.Wire.TreeResult);
         }
 
         var scan = ProjectScanner.Scan(root, pattern, maxFiles, recentHours);
@@ -62,7 +62,7 @@ sealed class TreeTool : ToolBase {
                 Namespace = g.Namespace,
                 Files = g.Files.Select(f => new TreeFileDto { Path = f.Path, Lines = f.Lines, Bytes = f.Bytes, ModifiedUtc = f.ModifiedUtc }).ToArray(),
             }).ToArray(),
-        }, RpcJson.Default.TreeResult);
+        }, RpcJson.Wire.TreeResult);
     }
 }
 

@@ -50,7 +50,7 @@ sealed class CreateTool : ToolBase {
             SeededLines = s.TotalLines, Created = true,
             Gate = advisory, GateErrors = advisoryErrors,
             Unsaved = true, // диск не тронут: save(path) материализует файл
-        }, RpcJson.Default.CreateResult));
+        }, RpcJson.Wire.CreateResult));
     }
 }
 

@@ -20,7 +20,7 @@ sealed class SessionsTool : ToolBase {
                 TotalLines = a.Doc.TotalLines, Bytes = a.Doc.Bytes,
                 Note = a.Note, PendingEdits = a.Doc.PendingEdits.GetValueOrDefault(a.Id), Stale = a.Stale,
             })],
-        }, RpcJson.Default.SessionsResult));
+        }, RpcJson.Wire.SessionsResult));
 }
 
 public sealed class SessionsResult {

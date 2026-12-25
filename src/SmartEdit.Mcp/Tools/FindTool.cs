@@ -43,7 +43,7 @@ sealed class FindTool : ToolBase {
             }).ToArray(),
             Truncated = truncated,
             Events = events,
-        }, RpcJson.Default.FindResult);
+        }, RpcJson.Wire.FindResult);
     }
 }
 

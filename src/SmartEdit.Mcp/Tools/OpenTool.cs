@@ -54,7 +54,7 @@ sealed class OpenTool : ToolBase {
                 PendingEdits = s.PendingEdits.GetValueOrDefault(p.Id),
             })],
             Recent = [.. s.History.TakeLast(10).Select(h => $"r{h.Rev} {h.Actor}: {h.Desc}")],
-        }, RpcJson.Default.OpenResult);
+        }, RpcJson.Wire.OpenResult);
     }
 
     /// <summary>

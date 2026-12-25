@@ -54,7 +54,7 @@ sealed class LogTool : ToolBase {
             Path = SmartEdit.Mcp.Infra.Log.ArchivePath(0),
             LinesScanned = scanned,
             Lines = [.. keep],
-        }, RpcJson.Default.LogResult));
+        }, RpcJson.Wire.LogResult));
     }
 }
 

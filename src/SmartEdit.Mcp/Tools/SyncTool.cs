@@ -31,7 +31,7 @@ sealed class SyncTool : HiddenTool {
                     SessionId = p.Id, Note = p.Note, Stale = p.Stale,
                     PendingEdits = s.PendingEdits.GetValueOrDefault(p.Id),
                 })],
-            }, RpcJson.Default.SyncResult);
+            }, RpcJson.Wire.SyncResult);
         });
     }
 }
