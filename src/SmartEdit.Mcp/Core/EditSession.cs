@@ -890,7 +890,7 @@ public sealed class EditSession : IDisposable {
                     if (gateNew.Count > 0 && !force)
                         throw new ToolException("syntax_gate",
                             $"save blocked: edit introduced {gateNew.Count} NEW syntax error(s) vs baseline — fix them, "
-                            + $"or force=true to publish anyway: {string.Join("; ", gateNew.Take(5).Select(GateErrText))}",
+                            + $"or force=true to publish anyway: {string.Join("; ", gateNew.Take(5).Select(d => GateErrText(d)))}",
                             currentRev: Rev, totalLines: TotalLines);
                 }
                 gateAfter = after.Errors; // зафиксировать как новый baseline ПОСЛЕ успешной записи
@@ -964,9 +964,19 @@ public sealed class EditSession : IDisposable {
         return res.Status == "pass" ? res.Errors : null; // деградация baseline → пропускаем сравнение
     }
 
-    static string GateErrText(SyntaxGate.Diag d) => d.Kind == "missing"
-        ? $"missing '{d.Token}' at {d.Row}:{d.Col}"
-        : $"{d.Kind} at {d.Row}:{d.Col} \"{d.Fragment}\"";
+    /// <summary>v0.13.8: the error names its lines (first, last, next) so the break is visible without a show.</summary>
+    string GateErrText(SyntaxGate.Diag d) {
+        if (d.Kind == "missing") return $"missing '{d.Token}' at {d.Row}:{d.Col}";
+        var rows = new List<int> { d.Row };
+        if (d.EndRow > d.Row) rows.Add(d.EndRow);
+        rows.Add(Math.Min(rows[^1] + 1, TotalLines));
+        return $"{d.Kind} at {d.Row}:{d.Col}" + NL + string.Join(NL, rows.Distinct().Select(GateRow));
+    }
+
+    string GateRow(int r) => r < 1 || r > TotalLines ? "" : $" {r,5}|{GateLine(GetLineText(r))}";
+
+    static string GateLine(string s) => s.Length <= 200 ? s.TrimStart() : s.TrimStart()[..199] + "…";
+    const string NL = "\n";
 
     void WriteShadow() {
         if (ContentLength() > ShadowLimit) return;

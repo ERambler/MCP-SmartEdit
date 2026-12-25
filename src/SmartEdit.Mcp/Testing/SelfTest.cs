@@ -59,7 +59,7 @@ public static class SelfTest {
         V135ManagedGate.Run(dir);
         V136SessionBudget.Run(dir);
         V137Quiet.Run(dir);
-        await V137Quiet.ProtocolAsync(dir); await V138Manifest.Run(dir); V138TailBreak.Run(dir);
+        await V137Quiet.ProtocolAsync(dir); await V138Manifest.Run(dir); V138TailBreak.Run(dir); V138GateLines.Run(dir);
         V110Attention.Run(dir);
         V111Recipes.Run(dir);
         V112Incident.Run(dir);
@@ -2417,5 +2417,23 @@ static class V138TailBreak {
         SelfTest.Check(Run("a\nb\nc\n", "a\nb\n", "X\nY\n") == "X\nY\nc", "v0.13.8: two whole lines in, two whole lines out");
         SelfTest.Check(Run("a\nb\nc\n", "b\n", "X") == "a\nXc", "v0.13.8: a replacement without a line break joins the next line");
         SelfTest.Check(Run("a\nb\n\nc\n", "b\n", "X") == "a\nX\nc", "v0.13.8: joining across a blank line keeps the lines after it");
+    }
+}
+
+/// <summary>v0.13.8: a syntax_gate error names its lines (first, last, next) so the break is visible without a show.</summary>
+static class V138GateLines {
+    public static void Run(string dir) {
+        var tools = new ToolRegistry();
+        tools.RegisterAllTools();
+        string Q(string v) => JsonSerializer.Serialize(v, RpcJson.Default.String);
+        string p = Path.Combine(dir, "gate-lines.cs");
+        _ = tools.CallAsync("create", JsonDocument.Parse($"{{\"path\":{Q(p)},\"content\":{Q("class A {\n    string s = \"a\"\n    \"b\";\n}\n")}}}").RootElement.Clone(), default).GetAwaiter().GetResult();
+        try {
+            _ = tools.CallAsync("save", JsonDocument.Parse($"{{\"path\":{Q(p)},\"backup\":false}}").RootElement.Clone(), default).GetAwaiter().GetResult();
+            SelfTest.Check(false, "v0.13.8: a broken new file is refused by the gate");
+        } catch (ToolException e) {
+            SelfTest.Check(e.Message.Contains("error at 2:") && e.Message.Contains("string s = \"a\"") && e.Message.Contains("\"b\";"),
+                $"v0.13.8: the gate error quotes the broken line and the next one ({e.Message[..Math.Min(200, e.Message.Length)]})");
+        }
     }
 }

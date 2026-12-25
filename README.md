@@ -15,7 +15,7 @@
 [![.NET](https://img.shields.io/badge/.NET-10-purple)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio%20server-orange)](https://modelcontextprotocol.io)
-[![Selftest](https://img.shields.io/badge/selftest-363%20checks%20ALL%20PASS-brightgreen)](#verification)
+[![Selftest](https://img.shields.io/badge/selftest-364%20checks%20ALL%20PASS-brightgreen)](#verification)
 
 ## The pain it kills
 
@@ -198,7 +198,7 @@ Downloads the latest release to `%LOCALAPPDATA%\SmartEdit\bin`, runs the selftes
 
 ## Verification
 
-- **363 selftest checks** (exit 0/1, CI gate on every push): five-language literal fixtures, anchored diagnostics, stale-recovery scenarios, save-torture (byte-exact disk verification after every save), the piece-table corruption regression, `create` semantics, encodings, collaboration, undo, session-eviction locks (idle/cap/never-dirty/re-open), tree-map locks (inheritance edges, budget tail, auto-fallback, mtime cache, junk skip, DTO folding), 300 MB big-file flow, full protocol round-trip, corpus fuzz (every repo .cs file must pass the audit).
+- **364 selftest checks** (exit 0/1, CI gate on every push): five-language literal fixtures, anchored diagnostics, stale-recovery scenarios, save-torture (byte-exact disk verification after every save), the piece-table corruption regression, `create` semantics, encodings, collaboration, undo, session-eviction locks (idle/cap/never-dirty/re-open), tree-map locks (inheritance edges, budget tail, auto-fallback, mtime cache, junk skip, DTO folding), 300 MB big-file flow, full protocol round-trip, corpus fuzz (every repo .cs file must pass the audit).
 - **70 live smoke checks** (~1 s, CI gate on build *and* on the published release binary): real server over stdio, every tool happy-path + edges, plus a **drunk-LLM pack** — wrong line math, ancient revs, hallucinated session ids, garbage-typed args, 50K-char edits, double-edits. The server must help, not crash.
 - Per-call milliseconds are written to the shared journal — audit performance yourself.
 

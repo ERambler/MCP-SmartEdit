@@ -47,7 +47,7 @@ public static partial class SyntaxGate {
     static readonly Dictionary<string, int> Strikes = new();
 
     /// <summary>Одна синтаксическая ошибка. Row/Col — 1-based, конвент SmartEdit.</summary>
-    public sealed record Diag(string Kind, string Token, int Row, int Col, string Fragment, string Fingerprint);
+    public sealed record Diag(string Kind, string Token, int Row, int Col, string Fragment, string Fingerprint, int EndRow = 0);
 
     /// <summary>Status: pass | degraded | skipped_too_large | off_no_grammar | off_disabled | off.</summary>
     public sealed record Result(string Status, List<Diag> Errors) {
@@ -194,7 +194,8 @@ public static partial class SyntaxGate {
                     Fragment: n.IsMissing ? "" : Trunc(Norm(n.Text)),
                     // отпечаток: для missing — сам пропущенный токен ("M:;"), для error — нормализованный
                     // текст фрагмента (позиция НЕ входит: съехавшая ошибка — та же ошибка)
-                    Fingerprint: n.IsMissing ? "M:" + n.Type : "E:" + Trunc(Norm(n.Text), 160)));
+                    Fingerprint: n.IsMissing ? "M:" + n.Type : "E:" + Trunc(Norm(n.Text), 160),
+                    EndRow: (int)n.EndPosition.Row + 1));
             foreach (var c in n.Children) stack.Push(c);
         }
         return list;

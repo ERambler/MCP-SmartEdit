@@ -9,7 +9,8 @@ A smaller tool list. The manifest travels to the model on every turn, so its siz
 - **Shorter startup instructions**: 340 → 255 tokens; they also gained the list of by-name tools. Per turn, the fixed cost of the tool layer went from 4,427 to 1,742 tokens (−61%).
 - **A ratchet** so it cannot grow back: selftest locks the list at 14 tools, caps the manifest at 7,500 characters, allows one or two sentences per description and short property hints.
 - **`replace_content` understands a snippet that ends with a line break.** `find: "b\n"` used to grab the next line as well: `not_found` when the matched line was the last one, a false `anchor_mismatch` when the next line was blank. Now the last line of such a snippet is a whole line and the match stops at its end: a replacement that also ends with a line break swaps whole lines, one that does not joins the next line.
-- Locks (+12, total **363**), smoke 70.
+- **A blocked save quotes the broken lines.** A `syntax_gate` error used to name the row and the first 80 characters of the fragment, which hid breaks that sit at the junction of two lines (a missing ` +` between two string literals). Now it quotes the first line of the error, its last line and the next one, in `show` numbering.
+- Locks (+13, total **364**), smoke 70.
 
 ## v0.13.7 (2026-12-25)
 
