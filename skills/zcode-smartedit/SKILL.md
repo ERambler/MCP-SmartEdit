@@ -35,7 +35,7 @@ and auto-recovery if a peer raced you.
 ## When SmartEdit (default for code)
 
 - **Orientation in a known OR unknown project**: `tree(path)` — deep skeleton by default (v0.13.2)
-- **Files over ~300 lines** — a whole-file read of a 1,040-line file costs 18.7k tokens, a range read here ~0.9k. Each turn with SmartEdit costs ~1.7k tokens for its tool list, so it pays off only on big files
+- **Files over ~300 lines**: reading a 1,040-line file whole costs 18.7k tokens, a 40-line `show` here 0.9k. Keep it to 3-4 turns: `show` (or `find`) → edit → `save`
 - **New files**: `create(path, content)` — RAM until save, gate-checked
 - **Edit series** in one file: 2+ edits → `edit_batch` (atomic, no shift math)
 - **Mass rename**: `replace_all` (literal, not regex, one rev)
@@ -46,12 +46,12 @@ and auto-recovery if a peer raced you.
 - **Undo a bad edit**: `undo(n, expected_rev)` (undo twice = redo)
 - **What did I / others do**: `log(grep=..., errors_only=true)` — shared journal (by name)
 
-## When built-in Edit
+## When built-in Edit (cheaper on small files)
 
-- **Files under ~300 lines**: one edit in a 50-line file is ~0.7k tokens with Read + Edit against ~3.7k through SmartEdit
+- **Files under ~300 lines, one or two edits**: a 50-line file costs about 0.7k tokens with Read + Edit against about 6k through SmartEdit
 - A small file already in context: just Edit it
-  new files go through `create`, code edits through SmartEdit
 
+Why: every turn with SmartEdit costs ~1.7k tokens for its tool list (built-in ~240) and a series needs 3-4 turns (`show`, edit, `save`), so it only pays off when it replaces a whole-file read (~18 tokens per line). One edit breaks even at ~330 lines (~430 with a `find` first). Below that, Read + Edit is simply cheaper.
 ## Workflow
 
 1. Orient: `tree(path)` — skeleton + inheritance + anchors (Lifecycle step 0)

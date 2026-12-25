@@ -4,13 +4,11 @@
 
 > **For big files, not for everything.** Each turn with this server connected costs about 1.7k tokens for its tool list, against roughly 240 for the built-in Read and Edit. Measured on the same edits (tool data only, tokens):
 >
-> | Task | Built-in Read/Edit | SmartEdit |
-> |---|---|---|
-> | One edit in a 1,040-line file | 18,738 | 6,442 |
-> | Five edits in the same file | 18,778 | 11,046 |
-> | One edit in a 50-line file | 739 | about 3,700 |
+> > | One edit in a 1,040-line file | 19,218 | 6,395 |
+> | Five edits in the same file | 20,218 | 9,304 |
+> | One edit in a 50-line file | 739 | 6,235 |
 >
-> The break-even follows from these numbers: a whole-file read costs about 18 tokens per line (C#), and each SmartEdit turn costs about 1.5k more than a built-in one. One edit pays off from roughly 230-330 lines, a series of five from about 700. Details in [Token economy](#token-economy--the-honest-version).
+> Every turn with this server connected costs about 1.7k tokens more than a turn with the built-in tools, so SmartEdit pays for itself only when it saves a whole-file read. One edit breaks even at about 330 lines (430 with a search first), a series of five at about 430. Rule of thumb: under ~300 lines use the built-in Edit; above it, use SmartEdit. The derivation is in [Token economy](#token-economy--the-honest-version). Details in [Token economy](#token-economy--the-honest-version).
 
 [![Version](https://img.shields.io/badge/version-v0.13.8-blue)](https://github.com/ERambler/MCP-SmartEdit/releases)
 [![CI](https://img.shields.io/badge/CI-build%2Bsmoke-green)](https://github.com/ERambler/MCP-SmartEdit/actions/workflows/ci.yml)
@@ -58,6 +56,29 @@ What actually saves tokens on large files:
 - **`replace_content`**: exact-text anchors, no line math → fewer failed calls, fewer re-reads.
 - **RAM staging**: edits accumulate in memory, `save` is explicit and rare — intermediate states cost zero round-trips.
 - **Text as is, in UTF-8** (v0.13.7): non-ASCII text is no longer spelled out as `\uXXXX` escapes. Same requests sent to v0.13.6 and v0.13.7 on Russian-commented source, tokens counted with a public tokenizer as a proxy: a 41-line `show` 1777 → 1016, a `find` with context 1684 → 586, a one-line edit 1591 → 302.
+
+### Break-even: where the numbers come from
+
+The comparison counts tool data only (a public tokenizer used as a proxy), not full agent runs.
+
+- **Reading a whole file costs about 18 tokens per line** (1,040-line C# file: 18,728).
+- **A SmartEdit turn costs about 1,742 tokens before any work**: 1,487 for the tool list plus 255 for the startup instructions, both sent on every turn. A built-in Read/Edit turn costs about 240.
+- **The work itself is small and does not grow with the file**: a 40-line `show` is 889, an edit answer 280, a `find` 47.
+
+So for a file of N lines:
+
+```text
+SmartEdit = work + turns x 1,742
+built-in = 18 x N + 10 per edit + turns x 240
+```
+
+| Case | SmartEdit turns | Built-in turns | SmartEdit saves from |
+|---|---|---|---|
+| One edit, lines already known (`show`, edit, `save`) | 3 | 2 (Read, Edit) | ~330 lines |
+| One edit after a `find` | 4 | 2 | ~430 lines |
+| Five edits in one file (`find`, `show`, `edit_batch`, `save`) | 4 | 6 | ~430 lines |
+
+What the model leaves out: it assumes the built-in path never re-reads and never has a rejected edit, so real break-evens sit a bit lower; 18 tokens per line is for commented C# (dense code moves the line down, sparse configs up); it prices tokens only, not the syntax gate or stale-line protection.
 
 **Field-checked** (dogfood pilot on this very repo, 73 files / 558 KB; payload-based estimate, n=1): orienting with built-in habits (list + grep + 4 file reads) cost **6 calls ≈ 8.9K tokens and covered 5% of the files**; `tree(deep)` cost **1 call ≈ 2.5K tokens and covered 100%** — every file, ~80 types in-skeleton with inheritance resolved and doc lines, honest tail for the rest. Reaching the same coverage without the map means reading the whole tree ≈ **~140K tokens — ≈ 50× on the orientation pass**. The map is a navigator, not a replacement for reading the lines you're about to edit — those `show` reads stay.
 
