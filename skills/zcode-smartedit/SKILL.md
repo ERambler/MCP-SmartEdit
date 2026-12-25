@@ -52,6 +52,14 @@ and auto-recovery if a peer raced you.
 - A small file already in context: just Edit it
 
 Why: every turn with SmartEdit costs ~1.7k tokens for its tool list (built-in ~240) and a series needs 3-4 turns (`show`, edit, `save`), so it only pays off when it replaces a whole-file read (~18 tokens per line). One edit breaks even at ~330 lines (~430 with a `find` first). Below that, Read + Edit is simply cheaper.
+## Token rules (measured; follow them)
+
+- **2+ edits in one file = one `edit_batch`**, never a series of single edits: five single edits cost 23.4k tokens, one batch 6.5k. Each extra single edit wastes ~4k (a new `show` + two turns)
+- **First look at a project = one `tree(path)`**: 13.5k tokens against 47.4k for a file listing of 1,267 files, and it carries types + `path:line` anchors. Call it once per project
+- **Files under ~300 lines = built-in Read/Edit**: a 50-line file is 0.7k with Read + Edit and ~6.2k through SmartEdit
+- `save` runs the syntax gate: broken code never reaches the disk (not priced in tokens)
+- Keep a SmartEdit series short: `find`/`show` the range once, edit, `save` (3-4 turns)
+
 ## Workflow
 
 1. Orient: `tree(path)` — skeleton + inheritance + anchors (Lifecycle step 0)

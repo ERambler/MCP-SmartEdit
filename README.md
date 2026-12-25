@@ -57,6 +57,22 @@ What actually saves tokens on large files:
 - **RAM staging**: edits accumulate in memory, `save` is explicit and rare — intermediate states cost zero round-trips.
 - **Text as is, in UTF-8** (v0.13.7): non-ASCII text is no longer spelled out as `\uXXXX` escapes. Same requests sent to v0.13.6 and v0.13.7 on Russian-commented source, tokens counted with a public tokenizer as a proxy: a 41-line `show` 1777 → 1016, a `find` with context 1684 → 586, a one-line edit 1591 → 302.
 
+### Rules that save tokens
+
+Measured with real calls on a 1,212-line C# file and a 349-file C# project (tool data only, a public tokenizer as a proxy):
+
+| Rule | Without | With |
+|---|---|---|
+| Two or more edits in one file go in **one `edit_batch`** | five single edits: 23.4k | 6.5k (−72%) |
+| Learn a project with **one `tree(path)`**, not by listing folders and reading files | file listing of 1,267 files: 47.4k | 13.5k (−71%) |
+| Files under ~300 lines stay on the **built-in Read/Edit** | 0.7k for a 50-line file | about 6.2k through SmartEdit |
+
+An `edit_batch` answer costs about 130 tokens per edit, while every extra single edit costs a fresh `show` and two more turns (about 4k). `tree` is worth one call per project: the flat file list alone is 12.2k, the code skeleton on top of it comes almost free.
+
+The **syntax gate** on `save` is not priced in tokens: it prevents a broken save from reaching the build at all, which otherwise costs at least a build run, an error read and a repeat edit.
+
+**Bottom line:** SmartEdit is not a cheaper editor for everything. It is cheaper where it replaces a whole-file read or many turns: big files, several edits in one file, and the first look at a project. Everything else is cheaper with the built-in tools.
+
 ### Break-even: where the numbers come from
 
 The comparison counts tool data only (a public tokenizer used as a proxy), not full agent runs.
